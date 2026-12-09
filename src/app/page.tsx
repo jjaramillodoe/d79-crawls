@@ -27,9 +27,9 @@ interface Program {
 const EVENT_DATE = new Date('2027-02-23T10:00:00').getTime();
 
 const HIGHLIGHTS: { icon: IconName; text: string }[] = [
-  { icon: 'sparkle', text: 'LEARN MORE ABOUT THE OPPORTUNITIES WITHIN D79!' },
-  { icon: 'people', text: 'OPEN TO THE PUBLIC!' },
-  { icon: 'video', text: 'SPECIAL EVENING SESSIONS AVAILABLE FOR THE PUBLIC!' },
+  { icon: 'sparkle', text: 'Discover the opportunities within D79' },
+  { icon: 'people', text: 'Open to the public' },
+  { icon: 'time', text: 'Evening sessions available' },
 ];
 
 const SOCIAL_LINKS: { icon: IconName; label: string; href: string }[] = [
@@ -64,36 +64,48 @@ function EventCard({
   href,
   icon,
   date,
-  eyebrow,
   title,
+  description,
   audience,
+  audienceTone,
+  audienceIcon,
   action,
 }: {
   href: string;
   icon: IconName;
   date: string;
-  eyebrow: string;
   title: string;
+  description: string;
   audience: string;
+  audienceTone: 'success' | 'brand';
+  audienceIcon: IconName;
   action: string;
 }) {
   return (
-    <Card href={href} tint="brand" fillHeight>
-      <Column fill padding="32" gap="16" horizontal="center" align="center">
-        <Icon name={icon} box="solid" tone="brand" shape="circle" size="xl" />
-        <Text textVariant="heading-strong-m" onBackground="brand-strong">
-          {date}
-        </Text>
-        <Column gap="4" horizontal="center">
-          <Text textVariant="label-strong-m" onBackground="brand-medium">
-            {eyebrow}
+    <Card
+      href={href}
+      fill
+      radius="l"
+      border="neutral-alpha-medium"
+      background="surface"
+    >
+      <Column fill padding="32" s={{ padding: '24' }} gap="24">
+        <Row fillWidth horizontal="between" vertical="center" gap="12">
+          <Icon name={icon} box="solid" tone="brand" shape="circle" size="l" />
+          <Tag tone={audienceTone} prefixIcon={audienceIcon} label={audience} />
+        </Row>
+        <Column gap="8" flex={1}>
+          <Text textVariant="label-strong-s" onBackground="brand-medium">
+            {date}
           </Text>
           <Heading as="h3" textVariant="display-strong-xs" onBackground="brand-strong">
             {title}
           </Heading>
+          <Text textVariant="body-default-m" onBackground="neutral-weak">
+            {description}
+          </Text>
         </Column>
-        <Tag tone="brand" label={audience} />
-        <Row gap="8" vertical="center" textVariant="label-strong-s" onBackground="brand-medium">
+        <Row gap="8" vertical="center" textVariant="label-strong-m" onBackground="brand-strong">
           {action}
           <Icon name="arrowRight" size="xs" />
         </Row>
@@ -196,18 +208,13 @@ export default function Home() {
         >
           <Column gap="16" horizontal="center">
             <Heading as="h2" textVariant="display-strong-m" onBackground="brand-strong" align="center">
-              JOIN US AS WE &ldquo;TAKEOVER&rdquo; NYC
+              Join us as we &ldquo;take over&rdquo; NYC
             </Heading>
-            <Column gap="12" horizontal="center">
+            <Row gap="8" wrap horizontal="center">
               {HIGHLIGHTS.map((item) => (
-                <Row key={item.text} gap="8" center>
-                  <Icon name={item.icon} size="s" onBackground="brand-medium" />
-                  <Text textVariant="label-strong-l" onBackground="brand-medium" align="center">
-                    {item.text}
-                  </Text>
-                </Row>
+                <Tag key={item.text} tone="brand" size="l" prefixIcon={item.icon} label={item.text} />
               ))}
-            </Column>
+            </Row>
           </Column>
 
           {/* Virtual Sessions and District Crawls side by side */}
@@ -215,33 +222,34 @@ export default function Home() {
             <EventCard
               href="/allprograms"
               icon="video"
-              date="FEBRUARY 22 - 25, 2027"
-              eyebrow="D79 PROGRAM"
-              title="VIRTUAL SESSIONS"
-              audience="Open for the Public!"
-              action="Register Now"
+              date="February 22 – 25, 2027"
+              title="Virtual Sessions"
+              description="Meet D79 programs online, with daytime and evening sessions to fit your schedule."
+              audience="Open to the public"
+              audienceTone="success"
+              audienceIcon="people"
+              action="Register now"
             />
             <EventCard
               href="/crawls"
               icon="mapPin"
-              date="FEBRUARY 26, 2027"
-              eyebrow="DISTRICT 79"
-              title="SITE CRAWLS!"
-              audience="NYCPS Staff Only"
-              action="Explore Crawls"
+              date="February 26, 2027"
+              title="Site Crawls"
+              description="Visit D79 sites across the city and see the programs in action."
+              audience="NYCPS staff only"
+              audienceTone="brand"
+              audienceIcon="idCard"
+              action="Explore crawls"
             />
           </Grid>
 
           {/* Call to action */}
           <Row gap="12" wrap horizontal="center">
             <Button href="/allprograms" size="l" suffixIcon="arrowRight">
-              Register for Sessions
+              Register for sessions
             </Button>
-            <Button href="/meetings" size="l" tone="accent" prefixIcon="video" suffixIcon="arrowRight">
-              View All Meetings
-            </Button>
-            <Button href="/crawls" size="l" variant="secondary" suffixIcon="arrowRight">
-              View Site Crawls
+            <Button href="/meetings" size="l" variant="secondary" prefixIcon="video">
+              View all meetings
             </Button>
           </Row>
         </Column>
