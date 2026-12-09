@@ -1,0 +1,92 @@
+@import 'mapbox-gl/dist/mapbox-gl.css' layer(base);
+/* Once UI's Tailwind bridge must come before Tailwind: it sets the layer order
+   (Tailwind base < Once UI < Tailwind utilities), exposes Once UI tokens as
+   classes, and makes `dark:` / `light:` follow Once UI's data-theme. */
+@import '@once-ui-system/core/tailwind.css';
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms' {
+  strategy: 'class';
+}
+
+@theme {
+  --color-primary: #0070f3;
+
+  --color-d79-blue: #539be1;
+  --color-d79-light: #7ab3e8;
+  --color-d79-dark: #3a83c9;
+
+  --font-sans: Inter, sans-serif;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility animate-fade-in {
+  animation: fadeIn 0.8s ease-in-out;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer utilities {
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* TipTap WYSIWYG editor – prose inside editor */
+.rich-text-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: rgb(156 163 175);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.dark .rich-text-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: rgb(107 114 128);
+}
