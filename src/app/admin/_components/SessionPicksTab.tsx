@@ -1,0 +1,331 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Button,
+  Column,
+  Dialog,
+  Feedback,
+  Input,
+  Row,
+  Table,
+  Tag,
+  Text,
+  useToast,
+  type TableColumn,
+} from '@once-ui-system/core';
+import { deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
+import type { AdminPickState, AdminSlot, SlotType } from '@/types/sessionPick';
+import { TwoLineCell } from './cells';
+
+const ENDPOINT = '/api/admin/session-picks';
+const QUERY_KEY = ['admin-session-picks'];
+
+async function send<T>(method: string, body?: unknown): Promise<T> {
+  const response = await fetch(ENDPOINT, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || 'Request failed');
+  return data as T;
+}
+
+export const useSessionPicks = () =>
+  useQuery<AdminPickState>({ queryKey: QUERY_KEY, queryFn: () => send<AdminPickState>('GET'), retry: 1 });
+
+interface ProgramRow {
+  programName: string;
+  token: string;
+  daytime?: AdminSlot;
+  evening?: AdminSlot;
+}
+
+const linkFor = (token: string) => `${window.location.origin}/pick-sessions/${token}`;
+
+/** "2027-02-23T14:30" in the browser's time zone, for a datetime-local input. */
+function toLocalInput(iso: string | null) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+type Pending = { kind: 'assign' } | { kind: 'apply' } | { kind: 'release'; programName: string } | null;
+
+export function SessionPicksTab() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  const picks = useSessionPicks();
+  const [deadline, setDeadline] = useState('');
+  const [pending, setPending] = useState<Pending>(null);
+
+  useEffect(() => {
+    setDeadline(toLocalInput(picks.data?.deadline ?? null));
+  }, [picks.data?.deadline]);
+
+  const rows = useMemo<ProgramRow[]>(() => {
+    const data = picks.data;
+    if (!data) return [];
+    return data.invites.map(({ programName, token }) => ({
+      programName,
+      token,
+      daytime: data.slots.find((s) => s.programName === programName && s.type === 'daytime'),
+      evening: data.slots.find((s) => s.programName === programName && s.type === 'evening'),
+    }));
+  }, [picks.data]);
+
+  const onDone = (state: AdminPickState, message: string) => {
+    queryClient.setQueryData(QUERY_KEY, state);
+    // Applying moves the Session records, so the Sessions tab needs a refresh too.
+    queryClient.invalidateQueries({ queryKey: ['admin-sessions'] });
+    addToast({ tone: 'success', message });
+  };
+  const onError = (error: Error) => addToast({ tone: 'danger', message: error.message });
+
+  const saveDeadline = useMutation({
+    mutationFn: (value: string | null) => send<AdminPickState>('PATCH', { deadline: value }),
+    onSuccess: (state) => onDone(state, state.deadline ? 'Deadline saved.' : 'Deadline cleared.'),
+    onError,
+  });
+
+  const act = useMutation({
+    mutationFn: (p: NonNullable<Pending>) =>
+      send<{ state: AdminPickState; assigned?: number; updated?: number; created?: number }>(
+        'POST',
+        p.kind === 'release' ? { action: 'release', programName: p.programName } : { action: p.kind },
+      ),
+    onSuccess: (result, p) => {
+      const message =
+        p.kind === 'assign'
+          ? `Picks closed. Assigned ${result.assigned ?? 0} slot${result.assigned === 1 ? '' : 's'} at random.`
+          : p.kind === 'apply'
+            ? `Updated ${result.updated ?? 0} sessions${result.created ? `, created ${result.created}` : ''}.`
+            : `Released ${p.programName}'s picks.`;
+      onDone(result.state, message);
+    },
+    onError,
+    onSettled: () => setPending(null),
+  });
+
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      addToast({ tone: 'success', message: `Copied ${what}.` });
+    } catch {
+      addToast({ tone: 'danger', message: "Couldn't copy. Copy it from the table instead." });
+    }
+  };
+
+  if (picks.isError) {
+    return (
+      <Feedback tone="danger" title="Couldn't load session picks" description="Check your connection and try again.">
+        <Row marginTop="12">
+          <Button variant="secondary" size="s" prefixIcon="refresh" loading={picks.isFetching} onClick={() => picks.refetch()}>
+            Retry
+          </Button>
+        </Row>
+      </Feedback>
+    );
+  }
+
+  const data = picks.data;
+  const answered = rows.filter((r) => r.daytime?.source === 'principal').length;
+  const complete = rows.length > 0 && rows.every((r) => r.daytime && r.evening);
+
+  const slotCell = (type: SlotType) => (r: ProgramRow) => {
+    const slot = r[type];
+    if (!slot) return <Text onBackground="neutral-weak">Not picked</Text>;
+    return (
+      <Column gap="4">
+        <Text textVariant="body-default-s">{slotLabel(slot)}</Text>
+        {slot.source === 'random' && (
+          <Row>
+            <Tag size="s" tone="warning" prefixIcon="refresh">
+              Random
+            </Tag>
+          </Row>
+        )}
+      </Column>
+    );
+  };
+
+  const columns: TableColumn<ProgramRow>[] = [
+    {
+      key: 'programName',
+      header: 'Program',
+      cell: (r) => (
+        <Column gap="4">
+          <Text textVariant="label-strong-s">{r.programName}</Text>
+          {/* Stands in for the slot columns, which the table hides on a phone. */}
+          <Column hide s={{ hide: false }} textVariant="body-default-s" onBackground="neutral-weak">
+            {(['daytime', 'evening'] as const).map((type) => {
+              const slot = r[type];
+              return (
+                <Text key={type}>
+                  {type === 'daytime' ? 'Day: ' : 'Evening: '}
+                  {slot ? `${slotShort(slot)}${slot.source === 'random' ? ' (random)' : ''}` : 'Not picked'}
+                </Text>
+              );
+            })}
+          </Column>
+        </Column>
+      ),
+    },
+    { key: 'daytime', header: 'Daytime', hide: { s: true }, cell: slotCell('daytime') },
+    { key: 'evening', header: 'Evening', hide: { s: true }, cell: slotCell('evening') },
+    {
+      key: 'pickedBy',
+      header: 'Picked by',
+      hide: { m: true },
+      cell: (r) =>
+        r.daytime?.source === 'principal' ? (
+          <TwoLineCell main={r.daytime.pickedByName ?? ''} detail={r.daytime.pickedByEmail ?? undefined} />
+        ) : (
+          <Text onBackground="neutral-weak">—</Text>
+        ),
+    },
+  ];
+
+  const pendingCopy = {
+    assign: {
+      title: 'Close picks and draw the rest?',
+      description:
+        'The form stops taking answers now, and every program without slots gets random ones from those still open.',
+      label: 'Close and draw',
+    },
+    apply: {
+      title: 'Apply picks to sessions?',
+      description:
+        "Each program's daytime and evening Session records move to the picked dates and times. Meeting links and registrations stay attached.",
+      label: 'Apply to sessions',
+    },
+    release: {
+      title: 'Release these picks?',
+      description:
+        "This frees the program's two slots so its principal can pick again while the form is open. Other programs can take those slots in the meantime.",
+      label: 'Release',
+    },
+  };
+  const confirm = pending ? pendingCopy[pending.kind] : null;
+
+  return (
+    <Column gap="24">
+      <Column gap="16" padding="16" radius="l" border="neutral-alpha-medium">
+        <Row gap="8" vertical="center" wrap>
+          {data && (
+            <Tag tone={data.closed ? 'neutral' : 'success'} prefixIcon={data.closed ? 'lock' : 'lockOpen'}>
+              {data.closed ? 'Closed' : 'Open'}
+            </Tag>
+          )}
+          <Text onBackground="neutral-weak">
+            {answered} of {rows.length} principals have picked
+            {data?.deadline ? ` · due ${deadlineLabel(data.deadline)}` : ' · no deadline set'}
+            {data?.appliedAt ? ` · applied to sessions ${new Date(data.appliedAt).toLocaleDateString()}` : ''}
+          </Text>
+        </Row>
+        <Row gap="8" vertical="end" wrap>
+          <Column maxWidth="20rem">
+            <Input
+              id="pick-deadline"
+              type="datetime-local"
+              label="Deadline (your time zone)"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+            />
+          </Column>
+          <Button
+            variant="secondary"
+            loading={saveDeadline.isPending}
+            disabled={!deadline || deadline === toLocalInput(data?.deadline ?? null)}
+            onClick={() => saveDeadline.mutate(new Date(deadline).toISOString())}
+          >
+            Save deadline
+          </Button>
+          {data?.deadline && (
+            <Button variant="tertiary" disabled={saveDeadline.isPending} onClick={() => saveDeadline.mutate(null)}>
+              Clear
+            </Button>
+          )}
+        </Row>
+        <Text textVariant="body-default-s" onBackground="neutral-weak">
+          After the deadline, programs that haven&apos;t picked get random slots the next time anyone opens the form or
+          this tab.
+        </Text>
+        <Row gap="8" wrap>
+          <Button
+            variant="secondary"
+            size="s"
+            prefixIcon="copy"
+            disabled={!rows.length}
+            onClick={() => copy(rows.map((r) => `${r.programName}: ${linkFor(r.token)}`).join('\n'), 'all links')}
+          >
+            Copy all links
+          </Button>
+          <Button
+            variant="secondary"
+            size="s"
+            prefixIcon="refresh"
+            disabled={!data || complete}
+            onClick={() => setPending({ kind: 'assign' })}
+          >
+            Close and draw the rest
+          </Button>
+          <Button size="s" prefixIcon="calendar" disabled={!complete} onClick={() => setPending({ kind: 'apply' })}>
+            Apply to sessions
+          </Button>
+        </Row>
+      </Column>
+
+      <Table
+        aria-label="Session picks by program"
+        columns={columns}
+        rows={rows}
+        getRowId={(r) => r.programName}
+        loading={picks.isLoading}
+        actions={[
+          { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(linkFor(r.token), `${r.programName}'s link`) },
+          {
+            icon: 'lockOpen',
+            tooltip: 'Release picks',
+            tone: 'danger',
+            onClick: (r) => {
+              if (!(r.daytime || r.evening)) {
+                addToast({ tone: 'neutral', message: `${r.programName} hasn't picked yet.` });
+              } else if (data?.closed) {
+                addToast({ tone: 'neutral', message: 'Picks are closed. Set a later deadline to reopen, then release.' });
+              } else {
+                setPending({ kind: 'release', programName: r.programName });
+              }
+            },
+          },
+        ]}
+      />
+
+      <Dialog
+        open={confirm !== null}
+        onClose={() => !act.isPending && setPending(null)}
+        title={confirm?.title ?? ''}
+        description={
+          pending?.kind === 'release' ? `${pending.programName}: ${confirm?.description}` : confirm?.description
+        }
+        footer={
+          <Row fillWidth horizontal="end" gap="8">
+            <Button variant="secondary" disabled={act.isPending} onClick={() => setPending(null)}>
+              Cancel
+            </Button>
+            <Button
+              tone={pending?.kind === 'release' ? 'danger' : undefined}
+              loading={act.isPending}
+              onClick={() => pending && act.mutate(pending)}
+            >
+              {confirm?.label}
+            </Button>
+          </Row>
+        }
+      />
+    </Column>
+  );
+}

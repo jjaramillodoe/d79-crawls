@@ -13,6 +13,7 @@ import {
   useAdminSessions,
 } from './_components/queries';
 import { RegistrationsTab } from './_components/RegistrationsTab';
+import { SessionPicksTab } from './_components/SessionPicksTab';
 import { SessionsTab } from './_components/SessionsTab';
 
 type AdminUser = { name: string; email: string };
@@ -108,7 +109,7 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
         <Heading as="h1" textVariant="display-strong-s">
           Admin Dashboard
         </Heading>
-        <Text onBackground="neutral-weak">Manage sessions, site crawls and their registrations</Text>
+        <Text onBackground="neutral-weak">Manage sessions, principals' session picks, site crawls and their registrations</Text>
       </Column>
 
       <Column background="surface" border radius="l" shadow="m" padding="24" s={{ padding: '16' }}>
@@ -120,6 +121,9 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
               </Tab>
               <Tab value="registrations" prefixIcon="people">
                 {countLabel('Registrations', registrations.data?.length)}
+              </Tab>
+              <Tab value="session-picks" prefixIcon="calendar">
+                Session picks
               </Tab>
               <Tab value="crawls" prefixIcon="mapPin">
                 {countLabel('Crawls', crawls.data?.length)}
@@ -133,6 +137,9 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
             </TabPanel>
             <TabPanel value="registrations">
               <RegistrationsTab />
+            </TabPanel>
+            <TabPanel value="session-picks">
+              <SessionPicksTab />
             </TabPanel>
             <TabPanel value="crawls">
               <CrawlsTab />
