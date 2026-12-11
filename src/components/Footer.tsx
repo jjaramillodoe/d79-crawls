@@ -35,9 +35,9 @@ function FooterHeading({ icon, children }: { icon: IconName; children: ReactNode
 }
 
 export default function Footer() {
-  // The admin and meetings pages use the wider xl layout; keep the footer lined up with them.
+  // These pages use the wider xl layout; keep the footer lined up with them.
   const path = usePathname() ?? '';
-  const wide = path.startsWith('/admin') || path === '/meetings';
+  const wide = ['/admin', '/meetings', '/allprograms'].some((p) => path === p || path.startsWith(`${p}/`));
   return (
     <Column
       as="footer"

@@ -137,20 +137,28 @@ export default function SessionRegistrationModal({
       }
     >
       <Column gap="24">
-        <Column gap="8">
-          <Row gap="8" vertical="center">
-            <Icon name="calendar" size="s" onBackground="neutral-weak" />
-            <Text textVariant="body-default-m">{formatDate(timeSlot.date)}</Text>
-          </Row>
-          <Row gap="8" vertical="center">
-            <Icon name="time" size="s" onBackground="neutral-weak" />
-            <Text textVariant="body-default-m">{formatTime(timeSlot.time)}</Text>
-          </Row>
-          <Row>
+        {/* The session being booked, as a summary panel */}
+        <Column background="brand-alpha-weak" border="brand-alpha-medium" radius="l" padding="16" gap="12">
+          <Row horizontal="between" vertical="center" gap="8" wrap>
+            <Text textVariant="label-default-s" onBackground="neutral-weak">
+              Your session
+            </Text>
             <Tag
-              tone="brand"
-              label={isDaytimeSession ? 'Morning Session - Open to All' : 'Evening Session - Open to All'}
+              size="s"
+              tone={isDaytimeSession ? 'warning' : 'accent'}
+              prefixIcon={isDaytimeSession ? 'light' : 'dark'}
+              label={isDaytimeSession ? 'Daytime · open to all' : 'Evening · open to all'}
             />
+          </Row>
+          <Row gap="24" wrap s={{ gap: '8' }}>
+            <Row gap="8" vertical="center">
+              <Icon name="calendar" size="s" onBackground="brand-medium" />
+              <Text textVariant="body-strong-m">{formatDate(timeSlot.date)}</Text>
+            </Row>
+            <Row gap="8" vertical="center">
+              <Icon name="time" size="s" onBackground="brand-medium" />
+              <Text textVariant="body-strong-m">{formatTime(timeSlot.time)}</Text>
+            </Row>
           </Row>
         </Column>
 

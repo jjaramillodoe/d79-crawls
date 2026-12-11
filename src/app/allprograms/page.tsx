@@ -3,14 +3,16 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
+  Card,
   Column,
   EmptyState,
+  Grid,
   Feedback,
   Heading,
   Icon,
   Row,
   StatTile,
-  Tag,
+  StatTiles,
   Text,
 } from '@once-ui-system/core';
 import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
@@ -40,7 +42,7 @@ export default function AllProgramsPage() {
 
   if (error) {
     return (
-      <PageFrame maxWidth="40rem">
+      <PageFrame maxWidth="xl">
         <BackLink />
         <Feedback
           tone="danger"
@@ -59,8 +61,9 @@ export default function AllProgramsPage() {
 
   if (!programs || programs.length === 0) {
     return (
-      <PageFrame maxWidth="40rem">
-        <Column background="surface" border radius="xl" padding="40">
+      <PageFrame maxWidth="xl">
+        <BackLink />
+        <Column background="surface" border radius="l" shadow="m" padding="40">
           <EmptyState
             icon="video"
             title="No programs available"
@@ -77,41 +80,45 @@ export default function AllProgramsPage() {
   }
 
   return (
-    <PageFrame>
+    <PageFrame maxWidth="xl">
       <BackLink />
 
-      {/* Header */}
-      <Column horizontal="center" gap="16">
-        <Tag tone="brand" size="l" prefixIcon="sparkle" label="FEBRUARY 22 - FEBRUARY 25, 2027" />
-        <Heading as="h1" textVariant="display-strong-l" onBackground="brand-strong" align="center">
+      <Column gap="8">
+        <Heading as="h1" textVariant="display-strong-s">
           D79 Programs
         </Heading>
-        <Text textVariant="body-default-xl" onBackground="brand-medium" align="center">
-          Explore all available programs and register for sessions
+        <Text onBackground="neutral-weak" textVariant="body-default-l">
+          Info sessions run February 22 – 25, 2027. Choose a program to see its sessions and register.
         </Text>
-        <Row gap="16" wrap horizontal="center" marginTop="8">
-          <StatTile size="s" icon="people" label="Programs" value={programs.length} />
-          <StatTile size="s" icon="video" label="Sessions" value={16} />
-        </Row>
       </Column>
 
-      {/* Programs: one panel, one row per program */}
-      <Column as="ul" margin="0" padding="0" background="surface" border radius="xl" shadow="m" overflow="hidden">
-        {programs.map((program, i) => (
-          <Row
-            as="li"
-            key={program._id}
-            borderTop={i > 0}
-            padding="24"
-            gap="20"
-            vertical="center"
-            s={{ direction: 'column', vertical: 'start' }}
-          >
-            <Icon name="video" box="solid" tone="brand" size="l" />
-            <Column flex={1} gap="4">
-              <Heading as="h2" textVariant="heading-strong-l" onBackground="brand-strong">
-                {program.name}
-              </Heading>
+      <StatTiles columns={3}>
+        <StatTile icon="people" label="Programs" value={programs.length} />
+        <StatTile icon="video" label="Sessions" value={16} hint="Daytime and evening" />
+        <StatTile icon="calendar" label="Dates" value="Feb 22 – 25" hint="2027 · online" />
+      </StatTiles>
+
+      {/* Programs: one card each, two across on wide screens */}
+      <Grid as="ul" columns="2" m={{ columns: '1' }} gap="16" margin="0" padding="0">
+        {programs.map((program) => (
+          <Column as="li" key={program._id}>
+            <Card
+              href={`/allprograms/${program._id}`}
+              aria-label={`View sessions for ${program.name}`}
+              direction="column"
+              fill
+              border="neutral-alpha-medium"
+              radius="l"
+              padding="24"
+              gap="16"
+              background="surface"
+            >
+              <Row gap="16" vertical="center">
+                <Icon name="video" box tone="brand" size="m" />
+                <Heading as="h2" textVariant="heading-strong-l">
+                  {program.name}
+                </Heading>
+              </Row>
               <Text
                 textVariant="body-default-s"
                 onBackground="neutral-weak"
@@ -119,31 +126,16 @@ export default function AllProgramsPage() {
               >
                 {program.description ?? 'View and register for all available sessions'}
               </Text>
-            </Column>
-            <Button
-              href={`/allprograms/${program._id}`}
-              variant="secondary"
-              suffixIcon="arrowRight"
-              aria-label={`View sessions for ${program.name}`}
-            >
-              View Sessions
-            </Button>
-          </Row>
+              <Row gap="4" vertical="center" marginTop="auto">
+                <Text textVariant="label-strong-s" onBackground="brand-medium">
+                  View sessions
+                </Text>
+                <Icon name="arrowRight" size="xs" onBackground="brand-medium" />
+              </Row>
+            </Card>
+          </Column>
         ))}
-      </Column>
-
-      {/* Call to action */}
-      <Column background="brand-alpha-weak" border="brand-alpha-medium" radius="xl" padding="32" gap="16" horizontal="center">
-        <Heading as="h2" textVariant="heading-strong-l" onBackground="brand-strong" align="center">
-          Ready to Register?
-        </Heading>
-        <Text onBackground="brand-medium" align="center">
-          Choose a program above to view available sessions and register
-        </Text>
-        <Button href="/" variant="secondary" prefixIcon="arrowLeft">
-          Back to Home
-        </Button>
-      </Column>
+      </Grid>
     </PageFrame>
   );
 }

@@ -7,12 +7,14 @@ import {
   Column,
   EmptyState,
   Feedback,
+  Grid,
   Heading,
   Icon,
   type IconName,
   Row,
   SmartLink,
   StatTile,
+  StatTiles,
   Tag,
   Text,
 } from '@once-ui-system/core';
@@ -61,12 +63,12 @@ function SessionRow({
       padding="20"
       gap="16"
       vertical="center"
-      s={{ direction: 'column', vertical: 'start' }}
+      s={{ direction: 'column', vertical: 'start', horizontal: 'start' }}
     >
       <Column flex={1} gap="8">
         <Row gap="8" vertical="center">
           <Icon name="calendar" size="s" onBackground="brand-medium" />
-          <Text textVariant="heading-strong-s" onBackground="brand-strong">
+          <Text textVariant="heading-strong-s">
             {formatDate(session.sessionDate)}
           </Text>
         </Row>
@@ -124,11 +126,11 @@ function SessionSection({
   if (sessions.length === 0) return null;
 
   return (
-    <Column as="section" background="surface" border radius="xl" shadow="m" overflow="hidden">
+    <Column as="section" background="surface" border radius="l" shadow="m" overflow="hidden">
       <Row paddingX="24" paddingY="20" gap="16" vertical="center" borderBottom>
-        <Icon name={icon} box="solid" tone={tone} size="l" />
+        <Icon name={icon} box tone={tone} size="m" />
         <Column gap="2">
-          <Heading as="h2" textVariant="heading-strong-xl" onBackground="brand-strong">
+          <Heading as="h2" textVariant="heading-strong-l">
             {title}
           </Heading>
           <Text textVariant="body-default-s" onBackground="neutral-weak">
@@ -176,7 +178,7 @@ export default function ProgramPage({ params }: PageProps) {
 
   if (error) {
     return (
-      <PageFrame maxWidth="40rem">
+      <PageFrame maxWidth="xl">
         <BackLink {...BACK_TO_PROGRAMS} />
         <Feedback
           tone="danger"
@@ -195,8 +197,9 @@ export default function ProgramPage({ params }: PageProps) {
 
   if (!sessions || sessions.length === 0) {
     return (
-      <PageFrame maxWidth="40rem">
-        <Column background="surface" border radius="xl" padding="40">
+      <PageFrame maxWidth="xl">
+        <BackLink {...BACK_TO_PROGRAMS} />
+        <Column background="surface" border radius="l" shadow="m" padding="40">
           <EmptyState
             icon="video"
             title="No Sessions Available"
@@ -228,29 +231,31 @@ export default function ProgramPage({ params }: PageProps) {
   ].filter((link): link is { href: string; label: string } => Boolean(link));
 
   return (
-    <PageFrame>
+    <PageFrame maxWidth="xl">
       <BackLink {...BACK_TO_PROGRAMS} />
 
-      {/* Header */}
-      <Column horizontal="center" gap="16">
-        <Tag tone="brand" size="l" prefixIcon="sparkle" label="FEBRUARY 22 - FEBRUARY 25, 2027" />
-        <Heading as="h1" textVariant="display-strong-l" onBackground="brand-strong" align="center">
+      <Column gap="8">
+        <Heading as="h1" textVariant="display-strong-s">
           {programName}
         </Heading>
-        <Text textVariant="body-default-xl" onBackground="brand-medium" align="center">
-          Available Sessions for Registration
+        <Text onBackground="neutral-weak" textVariant="body-default-l">
+          Info sessions, February 2027. Choose a session to register; they&apos;re open to the public.
         </Text>
-        <Row gap="16" wrap horizontal="center" marginTop="8">
-          <StatTile size="s" icon="video" label="Total Sessions" value={sessions.length} />
-          <StatTile size="s" icon="light" label="Daytime" value={daytimeSessions.length} />
-          <StatTile size="s" icon="dark" label="Evening" value={eveningSessions.length} />
-        </Row>
       </Column>
+
+      <StatTiles columns={3}>
+        <StatTile icon="video" label="Sessions" value={sessions.length} />
+        <StatTile icon="light" label="Daytime" value={daytimeSessions.length} />
+        <StatTile icon="dark" label="Evening" value={eveningSessions.length} />
+      </StatTiles>
 
       {/* Program description */}
       {programInfo?.description && (
-        <Column background="surface" border="brand-alpha-medium" radius="xl" padding="24" gap="16">
-          <Text textVariant="body-default-l" onBackground="neutral-strong">
+        <Column background="surface" border radius="l" shadow="m" padding="24" gap="16">
+          <Heading as="h2" textVariant="heading-strong-m">
+            About the program
+          </Heading>
+          <Text textVariant="body-default-m" onBackground="neutral-medium">
             {programInfo.description}
           </Text>
           {programLinks.length > 0 && (
@@ -271,20 +276,23 @@ export default function ProgramPage({ params }: PageProps) {
         </Column>
       )}
 
-      <SessionSection
-        title="Daytime Sessions"
-        icon="light"
-        tone="warning"
-        sessions={daytimeSessions}
-        onRegister={handleRegister}
-      />
-      <SessionSection
-        title="Evening Sessions"
-        icon="dark"
-        tone="accent"
-        sessions={eveningSessions}
-        onRegister={handleRegister}
-      />
+      {/* Daytime and evening side by side on wide screens */}
+      <Grid columns={daytimeSessions.length > 0 && eveningSessions.length > 0 ? '2' : '1'} m={{ columns: '1' }} gap="24">
+        <SessionSection
+          title="Daytime Sessions"
+          icon="light"
+          tone="warning"
+          sessions={daytimeSessions}
+          onRegister={handleRegister}
+        />
+        <SessionSection
+          title="Evening Sessions"
+          icon="dark"
+          tone="accent"
+          sessions={eveningSessions}
+          onRegister={handleRegister}
+        />
+      </Grid>
 
       {selectedSession && (
         <SessionRegistrationModal
