@@ -101,7 +101,7 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
   const crawlRegistrations = useAdminCrawlRegistrations();
 
   return (
-    <PageFrame>
+    <PageFrame maxWidth="xl">
       <Row horizontal="between" vertical="center" gap="16" wrap>
         <BackLink />
         <Row gap="8" vertical="center" wrap>

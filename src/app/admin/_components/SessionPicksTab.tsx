@@ -15,7 +15,7 @@ import {
   useToast,
   type TableColumn,
 } from '@once-ui-system/core';
-import { deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
+import { coordinationNote, deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
 import type { AdminPickState, AdminSlot, SlotType } from '@/types/sessionPick';
 import { TwoLineCell } from './cells';
 
@@ -44,6 +44,27 @@ interface ProgramRow {
 }
 
 const linkFor = (token: string) => `${window.location.origin}/pick-sessions/${token}`;
+
+/** A ready-to-send email inviting a program's principal to pick, with its own link. */
+function inviteEmail(programName: string, link: string, deadline: string | null) {
+  const note = coordinationNote(programName);
+  const due = deadline ? deadlineLabel(deadline) : null;
+  return [
+    `Subject: ${programName}: choose your February 2027 info session times${due ? ` by ${due}` : ''}`,
+    '',
+    'Hello,',
+    '',
+    `Please choose ${programName}'s information session times for February 2027: one daytime session and one evening session. Each time slot goes to one program only, first come, first served.`,
+    ...(note ? ['', `Note: ${note.title}. ${note.description}`] : []),
+    '',
+    `Your program's link (it only works for ${programName}):`,
+    link,
+    '',
+    `You can answer once; your picks lock as soon as you submit.${due ? ` If your program hasn't picked by ${due}, times will be assigned at random.` : ''}`,
+    '',
+    'Thank you,',
+  ].join('\n');
+}
 
 /** "2027-02-23T14:30" in the browser's time zone, for a datetime-local input. */
 function toLocalInput(iso: string | null) {
@@ -286,6 +307,11 @@ export function SessionPicksTab() {
         getRowId={(r) => r.programName}
         loading={picks.isLoading}
         actions={[
+          {
+            icon: 'mail',
+            tooltip: 'Copy invitation email',
+            onClick: (r) => copy(inviteEmail(r.programName, linkFor(r.token), data?.deadline ?? null), `the email for ${r.programName}`),
+          },
           { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(linkFor(r.token), `${r.programName}'s link`) },
           {
             icon: 'lockOpen',

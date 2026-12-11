@@ -8,7 +8,7 @@ export function PageFrame({
   maxWidth = 'l',
 }: {
   children: ReactNode;
-  maxWidth?: 'l' | '40rem';
+  maxWidth?: 'l' | 'xl' | '40rem';
 }) {
   return (
     <Column fillWidth horizontal="center" overflow="hidden" paddingX="16" paddingY="48" minHeight="100vh">
