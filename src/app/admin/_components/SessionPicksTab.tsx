@@ -16,7 +16,8 @@ import {
   useToast,
   type TableColumn,
 } from '@once-ui-system/core';
-import { coordinationNote, deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
+import { inviteEmail, mailtoLink, pickLink } from '@/lib/pickInvite';
+import { deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
 import { simulatePicks } from '@/lib/simulatePicks';
 import type { AdminPickState, AdminSlot, SlotType } from '@/types/sessionPick';
 import { TwoLineCell } from './cells';
@@ -46,29 +47,6 @@ interface ProgramRow {
   evening?: AdminSlot;
 }
 
-const linkFor = (token: string) => `${window.location.origin}/pick-sessions/${token}`;
-
-/** A ready-to-send email inviting a program's principal to pick, with its own link. */
-function inviteEmail(programName: string, link: string, deadline: string | null) {
-  const note = coordinationNote(programName);
-  const due = deadline ? deadlineLabel(deadline) : null;
-  return [
-    `Subject: ${programName}: choose your February 2027 info session times${due ? ` by ${due}` : ''}`,
-    '',
-    'Hello,',
-    '',
-    `Please choose ${programName}'s information session times for February 2027: one daytime session and one evening session. Each time slot goes to one program only, first come, first served.`,
-    ...(note ? ['', `Note: ${note.title}. ${note.description}`] : []),
-    '',
-    `Your program's link (it only works for ${programName}):`,
-    link,
-    '',
-    `You can answer once; your picks lock as soon as you submit.${due ? ` If your program hasn't picked by ${due}, times will be assigned at random.` : ''}`,
-    '',
-    'Thank you,',
-  ].join('\n');
-}
-
 /** "2027-02-23T14:30" in the browser's time zone, for a datetime-local input. */
 function toLocalInput(iso: string | null) {
   if (!iso) return '';
@@ -85,6 +63,7 @@ export function SessionPicksTab() {
   const picks = useSessionPicks();
   const [deadline, setDeadline] = useState('');
   const [pending, setPending] = useState<Pending>(null);
+  const [emailFor, setEmailFor] = useState<string | null>(null);
   const [view, setView] = useState<'table' | 'calendar'>('table');
   // Pretend picks for the calendar only; they never leave this page.
   const [testPicks, setTestPicks] = useState<AdminSlot[]>([]);
@@ -183,6 +162,13 @@ export function SessionPicksTab() {
     setTestPicks(simulatePicks(data.slots, data.programs));
     setView('calendar');
   };
+
+  const emailIndex = rows.findIndex((r) => r.programName === emailFor);
+  const emailRow = rows[emailIndex];
+  const nextRow = rows[emailIndex + 1];
+  const email = emailRow
+    ? inviteEmail(emailRow.programName, pickLink(emailRow.token), data?.deadline ?? null)
+    : null;
 
   const slotCell = (type: SlotType) => (r: ProgramRow) => {
     const slot = r[type];
@@ -317,7 +303,7 @@ export function SessionPicksTab() {
             size="s"
             prefixIcon="copy"
             disabled={!rows.length}
-            onClick={() => copy(rows.map((r) => `${r.programName}: ${linkFor(r.token)}`).join('\n'), 'all links')}
+            onClick={() => copy(rows.map((r) => `${r.programName}: ${pickLink(r.token)}`).join('\n'), 'all links')}
           >
             Copy all links
           </Button>
@@ -397,10 +383,10 @@ export function SessionPicksTab() {
           actions={[
             {
               icon: 'mail',
-              tooltip: 'Copy invitation email',
-              onClick: (r) => copy(inviteEmail(r.programName, linkFor(r.token), data?.deadline ?? null), `the email for ${r.programName}`),
+              tooltip: 'Invitation email',
+              onClick: (r) => setEmailFor(r.programName),
             },
-            { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(linkFor(r.token), `${r.programName}'s link`) },
+            { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(pickLink(r.token), `${r.programName}'s link`) },
             {
               icon: 'lockOpen',
               tooltip: 'Release picks',
@@ -418,6 +404,56 @@ export function SessionPicksTab() {
           ]}
         />
       )}
+
+      <Dialog
+        open={email !== null}
+        onClose={() => setEmailFor(null)}
+        title={`Email for ${emailRow?.programName ?? ''}`}
+        description={`Email ${emailIndex + 1} of ${rows.length}. Add the principal's address and send it from your own email.`}
+        footer={
+          email && (
+            <Row fillWidth horizontal="end" gap="8" wrap>
+              {nextRow && (
+                <Button variant="tertiary" suffixIcon="arrowRight" onClick={() => setEmailFor(nextRow.programName)}>
+                  Next program
+                </Button>
+              )}
+              <Button variant="secondary" prefixIcon="copy" onClick={() => copy(email.subject, 'the subject')}>
+                Copy subject
+              </Button>
+              <Button variant="secondary" prefixIcon="copy" onClick={() => copy(email.body, 'the email')}>
+                Copy email
+              </Button>
+              <Button href={mailtoLink(email)} prefixIcon="mail">
+                Open in email app
+              </Button>
+            </Row>
+          )
+        }
+      >
+        {email && (
+          <Column gap="16">
+            {!data?.deadline && (
+              <Feedback
+                tone="warning"
+                title="No deadline set"
+                description="Save a deadline first so the email can tell the principal when to choose by."
+              />
+            )}
+            <Column gap="4">
+              <Text textVariant="label-default-s" onBackground="neutral-weak">
+                Subject
+              </Text>
+              <Text textVariant="body-strong-m">{email.subject}</Text>
+            </Column>
+            <Column padding="16" radius="m" border="neutral-alpha-medium">
+              <Text textVariant="body-default-s" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {email.body}
+              </Text>
+            </Column>
+          </Column>
+        )}
+      </Dialog>
 
       <Dialog
         open={confirm !== null}
