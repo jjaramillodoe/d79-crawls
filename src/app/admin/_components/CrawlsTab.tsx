@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Text, type TableColumn } from '@once-ui-system/core';
-import { formatDate, formatTimeRange } from '@/lib/utils';
+import { formatDate, formatShortDate, formatTimeRange } from '@/lib/utils';
 import { AdminTable, ConfirmDeleteDialog } from './AdminTable';
 import { CapacityCell, NameCell, TwoLineCell } from './cells';
 import { useAdminCrawls, useDeleteRecord } from './queries';
@@ -47,7 +47,7 @@ export function CrawlsTab() {
           href={`/admin/crawls/${c.id}`}
           name={c.name}
           detail={c.location}
-          mobileDetail={`${formatDate(c.date)} · ${formatTimeRange(c.time, c.endTime)}`}
+          mobileDetail={`${formatShortDate(c.date)} · ${formatTimeRange(c.time, c.endTime)}`}
         />
       ),
     },
@@ -66,7 +66,7 @@ export function CrawlsTab() {
       sortable: true,
       sort: byDate((c) => c.date),
       hide: { s: true },
-      cell: (c) => <TwoLineCell main={formatDate(c.date)} detail={formatTimeRange(c.time, c.endTime)} />,
+      cell: (c) => <TwoLineCell main={formatShortDate(c.date)} detail={formatTimeRange(c.time, c.endTime)} />,
     },
     {
       key: 'regCount',

@@ -1,4 +1,4 @@
-import { Column, SegmentedControl, SmartLink, Tag, Text } from '@once-ui-system/core';
+import { Column, ProgressBar, Row, SegmentedControl, SmartLink, Tag, Text } from '@once-ui-system/core';
 import { toTitleCase } from '@/lib/utils';
 import type { EmailFilter, StatusFilter } from './types';
 
@@ -69,13 +69,34 @@ export function TwoLineCell({ main, detail }: { main: string; detail?: string })
   );
 }
 
-/** "12 / 30", red once full, green while there is room. */
+/**
+ * "17 / 250" over a thin meter. The bar turns amber at 90% and red when full;
+ * the count stays in text colour, with "Full" spelled out so colour isn't the only signal.
+ */
 export function CapacityCell({ count, capacity }: { count: number; capacity: number }) {
+  const full = count >= capacity;
+  const ratio = capacity > 0 ? count / capacity : 0;
   return (
-    <Text textVariant="label-strong-s" onBackground={count >= capacity ? 'danger-medium' : 'success-medium'}
-      style={{ whiteSpace: 'nowrap' }}>
-      {count} / {capacity}
-    </Text>
+    <Column gap="4" minWidth="6rem" maxWidth="10rem">
+      <Row gap="4" vertical="center">
+        <Text textVariant="label-strong-s" style={{ whiteSpace: 'nowrap' }}>
+          {count} / {capacity}
+        </Text>
+        {full && (
+          <Text textVariant="label-default-xs" onBackground="danger-medium">
+            Full
+          </Text>
+        )}
+      </Row>
+      <ProgressBar
+        value={Math.min(count, capacity)}
+        max={Math.max(capacity, 1)}
+        size="s"
+        showLabel={false}
+        aria-label={`${count} of ${capacity} seats taken`}
+        barBackground={full ? 'danger-strong' : ratio >= 0.9 ? 'warning-strong' : 'brand-strong'}
+      />
+    </Column>
   );
 }
 

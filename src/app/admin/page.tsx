@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Column, Feedback, Heading, Row, Tab, TabList, TabPanel, Tabs, Text } from '@once-ui-system/core';
+import { Avatar, Button, Column, Feedback, Heading, Row, Tab, TabList, TabPanel, Tabs, Text } from '@once-ui-system/core';
 import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
 import { ChangePasswordDialog } from './_components/ChangePasswordDialog';
+import { Overview } from './_components/Overview';
 import { CrawlRegistrationsTab } from './_components/CrawlRegistrationsTab';
 import { CrawlsTab } from './_components/CrawlsTab';
 import {
@@ -78,6 +79,15 @@ export default function AdminPage() {
   return <Dashboard user={user} onLogout={handleLogout} />;
 }
 
+/** "Javier Jaramillo" -> "JJ" */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('');
+
 const countLabel = (label: string, count: number | undefined) =>
   count === undefined ? label : `${label} (${count})`;
 
@@ -95,12 +105,15 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
       <Row horizontal="between" vertical="center" gap="16" wrap>
         <BackLink />
         <Row gap="8" vertical="center" wrap>
-          <Column horizontal="end" marginRight="8" s={{ hide: true }}>
-            <Text textVariant="label-strong-s">{user.name}</Text>
-            <Text textVariant="body-default-s" onBackground="neutral-weak">
-              {user.email}
-            </Text>
-          </Column>
+          <Row gap="12" vertical="center" marginRight="8">
+            <Avatar size="m" value={initials(user.name)} aria-hidden />
+            <Column s={{ hide: true }}>
+              <Text textVariant="label-strong-s">{user.name}</Text>
+              <Text textVariant="body-default-s" onBackground="neutral-weak">
+                {user.email}
+              </Text>
+            </Column>
+          </Row>
           <Button variant="secondary" size="s" prefixIcon="key" onClick={() => setPasswordOpen(true)}>
             Change password
           </Button>
@@ -115,8 +128,12 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
         <Heading as="h1" textVariant="display-strong-s">
           Admin Dashboard
         </Heading>
-        <Text onBackground="neutral-weak">Manage sessions, principals' session picks, site crawls and their registrations</Text>
+        <Text onBackground="neutral-weak">
+          Manage sessions, principals&apos; session picks, site crawls and their registrations
+        </Text>
       </Column>
+
+      <Overview />
 
       <Column background="surface" border radius="l" shadow="m" padding="24" s={{ padding: '16' }}>
         <Tabs value={tab} onValueChange={setTab}>

@@ -18,6 +18,19 @@ export function formatDate(dateStr: string) {
   return `${months[month]} ${parseInt(day)}, ${year}`;
 }
 
+/** "Tue, Feb 24, 2026" from "2026-02-24", read as a calendar date so no time zone shifts it. */
+export function formatShortDate(dateStr: string) {
+  const date = new Date(`${dateStr}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function formatTime(time: string) {
   if (!time) return '';
   const parts = time.match(/^(\d{1,2}):(\d{2})$/);

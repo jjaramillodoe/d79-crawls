@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SegmentedControl, Tag, Text, type TableColumn } from '@once-ui-system/core';
-import { formatDate, formatTime } from '@/lib/utils';
+import { formatDate, formatShortDate, formatTime } from '@/lib/utils';
 import { AdminTable } from './AdminTable';
 import { CapacityCell, NameCell } from './cells';
 import { useAdminRegistrations, useAdminSessions } from './queries';
@@ -46,7 +46,7 @@ export function SessionsTab() {
         <NameCell
           href={`/admin/sessions/${s._id}`}
           name={s.programName}
-          mobileDetail={`${formatDate(s.sessionDate)} · ${formatTime(s.sessionTime)}`}
+          mobileDetail={`${formatShortDate(s.sessionDate)} · ${formatTime(s.sessionTime)}`}
         />
       ),
     },
@@ -56,7 +56,7 @@ export function SessionsTab() {
       sortable: true,
       sort: byDate((s) => s.sessionDate),
       hide: { s: true },
-      cell: (s) => formatDate(s.sessionDate),
+      cell: (s) => formatShortDate(s.sessionDate),
     },
     {
       key: 'sessionTime',
