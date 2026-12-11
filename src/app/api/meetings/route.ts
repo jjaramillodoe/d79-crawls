@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
+import { getRegistrationStatus } from '@/lib/registration';
+import { SEASON_START } from '@/lib/season';
 import Session from '@/models/Session';
 import { MeetingType } from '@/types/session';
 
@@ -24,8 +26,11 @@ export async function GET() {
   try {
     await connectDB();
 
-    // Get all sessions
-    const sessions = await Session.find({})
+    // Public endpoint: no links before registration opens, and never last year's sessions
+    const { open } = await getRegistrationStatus();
+    if (!open) return NextResponse.json([]);
+
+    const sessions = await Session.find({ sessionDate: { $gte: SEASON_START } })
       .sort({ sessionDate: 1, sessionTime: 1 })
       .lean();
 

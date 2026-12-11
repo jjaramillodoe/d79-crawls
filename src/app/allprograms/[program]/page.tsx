@@ -18,6 +18,8 @@ import {
   Tag,
   Text,
 } from '@once-ui-system/core';
+import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
+import { opensLabel } from '@/lib/registrationFormat';
 import { formatDate, formatTime } from '@/lib/utils';
 import SessionRegistrationModal from '@/components/SessionRegistrationModal';
 import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
@@ -48,10 +50,12 @@ const PLATFORM_LABEL: Record<string, string> = { zoom: 'Zoom', teams: 'Teams' };
 function SessionRow({
   session,
   first,
+  opensAt,
   onRegister,
 }: {
   session: Session;
   first: boolean;
+  opensAt: string | null;
   onRegister: () => void;
 }) {
   const link = session.meetingLink || session.teamsLink;
@@ -84,7 +88,11 @@ function SessionRow({
       </Column>
 
       <Row gap="8" wrap>
-        {link ? (
+        {opensAt ? (
+          <Text textVariant="label-default-m" onBackground="neutral-medium">
+            Registration opens {opensLabel(opensAt)}
+          </Text>
+        ) : link ? (
           <>
             <Button
               href={link}
@@ -115,12 +123,15 @@ function SessionSection({
   icon,
   tone,
   sessions,
+  opensAt,
   onRegister,
 }: {
   title: string;
   icon: IconName;
   tone: 'warning' | 'accent';
   sessions: Session[];
+  /** When registration opens, or null once it is open. */
+  opensAt: string | null;
   onRegister: (session: Session) => void;
 }) {
   if (sessions.length === 0) return null;
@@ -143,6 +154,7 @@ function SessionSection({
           key={session._id || session.id}
           session={session}
           first={i === 0}
+          opensAt={opensAt}
           onRegister={() => onRegister(session)}
         />
       ))}
@@ -157,8 +169,14 @@ export default function ProgramPage({ params }: PageProps) {
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const registration = useRegistrationStatus();
+  // If the status can't load, show the buttons: the server still refuses early sign-ups.
+  const opensAt = registration.data && !registration.data.open ? registration.data.opensAt : null;
+  const registrationOpen = registration.data?.open;
+
   const { data, isLoading, error, refetch, isFetching } = useQuery<{ programName: string; sessions: Session[] }>({
-    queryKey: ['sessions', program],
+    // Refetched when registration opens, because meeting links arrive only then
+    queryKey: ['sessions', program, registrationOpen],
     queryFn: async () => {
       if (!program) {
         throw new Error('Program ID is required');
@@ -169,10 +187,10 @@ export default function ProgramPage({ params }: PageProps) {
       }
       return response.json();
     },
-    enabled: !!program, // Only run query when program is available
+    enabled: !!program && !registration.isLoading,
   });
 
-  if (isLoading) {
+  if (isLoading || registration.isLoading) {
     return <LoadingState label="Loading sessions..." />;
   }
 
@@ -221,7 +239,9 @@ export default function ProgramPage({ params }: PageProps) {
           {programName}
         </Heading>
         <Text onBackground="neutral-weak" textVariant="body-default-l">
-          {sessions.length > 0
+          {opensAt
+            ? `Info sessions, February 2027. Open to the public. Registration opens ${opensLabel(opensAt)}.`
+            : sessions.length > 0
             ? "Info sessions, February 2027. Choose a session to register; they're open to the public."
             : 'Info sessions, February 2027. Open to the public.'}
         </Text>
@@ -282,6 +302,7 @@ export default function ProgramPage({ params }: PageProps) {
           icon="light"
           tone="warning"
           sessions={daytimeSessions}
+          opensAt={opensAt}
           onRegister={handleRegister}
         />
         <SessionSection
@@ -289,6 +310,7 @@ export default function ProgramPage({ params }: PageProps) {
           icon="dark"
           tone="accent"
           sessions={eveningSessions}
+          opensAt={opensAt}
           onRegister={handleRegister}
         />
       </Grid>

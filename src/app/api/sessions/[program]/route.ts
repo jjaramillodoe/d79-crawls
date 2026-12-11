@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Session from '@/models/Session';
 import mongoose from 'mongoose';
+import { getRegistrationStatus } from '@/lib/registration';
 import { SEASON_START } from '@/lib/season';
 
 export async function GET(
@@ -49,6 +50,9 @@ export async function GET(
       .sort({ sessionDate: 1, sessionTime: 1 })
       .lean();
 
+    // Meeting links stay out of the response until registration opens.
+    const { open } = await getRegistrationStatus();
+
     // Public endpoint: return only what the program page shows. The presenter's
     // name and email stay out of the response.
     const sessionsWithStringIds = sessions.map(session => ({
@@ -58,8 +62,8 @@ export async function GET(
       sessionTime: session.sessionTime,
       sessionType: session.sessionType,
       meetingType: session.meetingType,
-      meetingLink: session.meetingLink,
-      teamsLink: session.teamsLink,
+      meetingLink: open ? session.meetingLink : undefined,
+      teamsLink: open ? session.teamsLink : undefined,
     }));
 
     console.log(`Found ${sessions.length} sessions for program: ${programName}`);

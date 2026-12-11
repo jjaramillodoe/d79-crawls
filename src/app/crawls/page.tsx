@@ -22,6 +22,8 @@ import CrawlMap from '@/components/CrawlMap';
 import RichTextContent from '@/components/RichTextContent';
 import BackgroundPattern from '@/components/BackgroundPattern';
 import SiteLogos from '@/components/SiteLogos';
+import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
+import { opensLabel } from '@/lib/registrationFormat';
 import { formatDate, formatTimeRange } from '@/lib/utils';
 
 interface Crawl {
@@ -55,7 +57,18 @@ function DetailLine({ icon, children }: { icon: IconName; children: ReactNode })
   );
 }
 
-function CrawlRow({ crawl, first, onRegister }: { crawl: Crawl; first: boolean; onRegister: () => void }) {
+function CrawlRow({
+  crawl,
+  first,
+  opensAt,
+  onRegister,
+}: {
+  crawl: Crawl;
+  first: boolean;
+  /** When registration opens, or null once it is open. */
+  opensAt: string | null;
+  onRegister: () => void;
+}) {
   const spotsLeft = crawl.capacity - (crawl._count?.registrations || 0);
   const isFullyBooked = !crawl.available || spotsLeft <= 0;
 
@@ -100,13 +113,19 @@ function CrawlRow({ crawl, first, onRegister }: { crawl: Crawl; first: boolean; 
         )}
       </Column>
 
-      <Button
-        onClick={onRegister}
-        disabled={isFullyBooked}
-        suffixIcon={isFullyBooked ? undefined : 'arrowRight'}
-      >
-        {isFullyBooked ? 'Fully Booked' : 'Register'}
-      </Button>
+      {opensAt && !isFullyBooked ? (
+        <Text textVariant="label-default-m" onBackground="neutral-medium">
+          Registration opens {opensLabel(opensAt)}
+        </Text>
+      ) : (
+        <Button
+          onClick={onRegister}
+          disabled={isFullyBooked}
+          suffixIcon={isFullyBooked ? undefined : 'arrowRight'}
+        >
+          {isFullyBooked ? 'Fully Booked' : 'Register'}
+        </Button>
+      )}
     </Row>
   );
 }
@@ -115,6 +134,10 @@ export default function CrawlsPage() {
   const [selectedCrawl, setSelectedCrawl] = useState<Crawl | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [view, setView] = useState<View>('list');
+
+  const registration = useRegistrationStatus();
+  // If the status can't load, show the buttons: the server still refuses early sign-ups.
+  const opensAt = registration.data && !registration.data.open ? registration.data.opensAt : null;
 
   const { data: crawls, isLoading, error, refetch, isFetching } = useQuery<Crawl[]>({
     queryKey: ['crawls'],
@@ -133,7 +156,7 @@ export default function CrawlsPage() {
   };
 
   let content: ReactNode;
-  if (isLoading) {
+  if (isLoading || registration.isLoading) {
     content = (
       <Column fillWidth center paddingY="64">
         <Spinner size="l" />
@@ -167,7 +190,7 @@ export default function CrawlsPage() {
     content = (
       <Column fillWidth border radius="l" overflow="hidden">
         {crawls.map((crawl, i) => (
-          <CrawlRow key={crawl.id} crawl={crawl} first={i === 0} onRegister={() => handleRegister(crawl)} />
+          <CrawlRow key={crawl.id} crawl={crawl} first={i === 0} opensAt={opensAt} onRegister={() => handleRegister(crawl)} />
         ))}
       </Column>
     );
@@ -202,7 +225,9 @@ export default function CrawlsPage() {
               DISTRICT 79 SITE CRAWLS
             </Heading>
             <Text textVariant="body-default-l" onBackground="brand-medium" align="center">
-              Register for an in-person tour of our D79 locations
+              {opensAt
+                ? `In-person tours of our D79 locations. Registration opens ${opensLabel(opensAt)}.`
+                : 'Register for an in-person tour of our D79 locations'}
             </Text>
             {crawls && crawls.length > 0 && (
               <Row marginTop="8">

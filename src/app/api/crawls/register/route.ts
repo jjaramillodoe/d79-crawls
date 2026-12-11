@@ -3,11 +3,17 @@ import connectDB from '@/lib/mongodb';
 import Crawl from '@/models/Crawl';
 import CrawlRegistration from '@/models/CrawlRegistration';
 import mongoose from 'mongoose';
+import { registrationClosedMessage } from '@/lib/registration';
 import { toTitleCase } from '@/lib/utils';
 
 export async function POST(request: Request) {
   try {
     await connectDB();
+    const closedMessage = await registrationClosedMessage();
+    if (closedMessage) {
+      return NextResponse.json({ message: closedMessage }, { status: 403 });
+    }
+
     const body = await request.json();
     const { name, email, crawlId } = body;
 

@@ -3,12 +3,18 @@ import connectDB from '@/lib/mongodb';
 import Session from '@/models/Session';
 import Registration from '@/models/Registration';
 import mongoose from 'mongoose';
+import { registrationClosedMessage } from '@/lib/registration';
 import { toTitleCase } from '@/lib/utils';
 import { isCurrentSeason } from '@/lib/season';
 
 export async function POST(request: Request) {
   try {
     await connectDB();
+    const closedMessage = await registrationClosedMessage();
+    if (closedMessage) {
+      return NextResponse.json({ message: closedMessage }, { status: 403 });
+    }
+
     const body = await request.json();
     const { name, email, language, programName, timeSlotId, isNYCPSStaff, agencyName } = body;
 

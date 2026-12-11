@@ -17,6 +17,7 @@ import {
 } from '@once-ui-system/core';
 import BackgroundPattern from '@/components/BackgroundPattern';
 import SiteLogos from '@/components/SiteLogos';
+import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
 
 interface Program {
   _id: string;
@@ -134,8 +135,9 @@ export default function Home() {
     },
   });
 
-  // Until the session dates are set (or known), don't invite people to register
-  const registrationOpen = programs?.some((program) => program.scheduled) ?? false;
+  // Until registration opens and session dates are set (or known), don't invite people to register
+  const { data: registration } = useRegistrationStatus();
+  const registrationOpen = Boolean(registration?.open && programs?.some((program) => program.scheduled));
 
   // Countdown timer
   useEffect(() => {

@@ -15,6 +15,8 @@ import {
   StatTiles,
   Text,
 } from '@once-ui-system/core';
+import { useRegistrationStatus } from '@/hooks/useRegistrationStatus';
+import { opensLabel } from '@/lib/registrationFormat';
 import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
 
 interface Program {
@@ -37,6 +39,8 @@ export default function AllProgramsPage() {
       return response.json();
     },
   });
+
+  const { data: registration } = useRegistrationStatus();
 
   if (isLoading) {
     return <LoadingState label="Loading programs..." />;
@@ -94,7 +98,9 @@ export default function AllProgramsPage() {
         <Text onBackground="neutral-weak" textVariant="body-default-l">
           Info sessions run February 22 – 25, 2027.{' '}
           {anyScheduled
-            ? 'Choose a program to see its sessions and register.'
+            ? registration && !registration.open
+              ? `Registration opens ${opensLabel(registration.opensAt)}. Choose a program to see its sessions.`
+              : 'Choose a program to see its sessions and register.'
             : 'Session times are coming soon. Choose a program to learn more.'}
         </Text>
       </Column>

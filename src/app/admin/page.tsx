@@ -14,6 +14,7 @@ import {
   useAdminRegistrations,
   useAdminSessions,
 } from './_components/queries';
+import { RegistrationOpensCard } from './_components/RegistrationOpensCard';
 import { RegistrationsTab } from './_components/RegistrationsTab';
 import { SessionPicksTab } from './_components/SessionPicksTab';
 import { SessionsTab } from './_components/SessionsTab';
@@ -137,6 +138,8 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
       </Column>
 
       <Overview />
+
+      <RegistrationOpensCard />
 
       <Column background="surface" border radius="l" shadow="m" padding="24" s={{ padding: '16' }}>
         <Tabs value={tab} onValueChange={setTab}>
