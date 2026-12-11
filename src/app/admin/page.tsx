@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Column, Feedback, Heading, Row, Tab, TabList, TabPanel, Tabs, Text } from '@once-ui-system/core';
 import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
+import { ChangePasswordDialog } from './_components/ChangePasswordDialog';
 import { CrawlRegistrationsTab } from './_components/CrawlRegistrationsTab';
 import { CrawlsTab } from './_components/CrawlsTab';
 import {
@@ -83,6 +84,7 @@ const countLabel = (label: string, count: number | undefined) =>
 // Separate from AdminPage so the data hooks only run once the user is signed in.
 function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }) {
   const [tab, setTab] = useState('sessions');
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const sessions = useAdminSessions();
   const registrations = useAdminRegistrations();
   const crawls = useAdminCrawls();
@@ -92,18 +94,22 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
     <PageFrame>
       <Row horizontal="between" vertical="center" gap="16" wrap>
         <BackLink />
-        <Row gap="16" vertical="center">
-          <Column horizontal="end" s={{ hide: true }}>
+        <Row gap="8" vertical="center" wrap>
+          <Column horizontal="end" marginRight="8" s={{ hide: true }}>
             <Text textVariant="label-strong-s">{user.name}</Text>
             <Text textVariant="body-default-s" onBackground="neutral-weak">
               {user.email}
             </Text>
           </Column>
+          <Button variant="secondary" size="s" prefixIcon="key" onClick={() => setPasswordOpen(true)}>
+            Change password
+          </Button>
           <Button variant="secondary" size="s" prefixIcon="logout" onClick={onLogout}>
             Log out
           </Button>
         </Row>
       </Row>
+      <ChangePasswordDialog open={passwordOpen} email={user.email} onClose={() => setPasswordOpen(false)} />
 
       <Column gap="8">
         <Heading as="h1" textVariant="display-strong-s">

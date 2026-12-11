@@ -14,7 +14,8 @@
     "seed:users": "ts-node scripts/seed-users.ts",
     "migrate:email-sent": "ts-node scripts/migrate-email-sent.ts",
     "migrate:evening-agency": "ts-node scripts/migrate-evening-agency.ts",
-    "migrate:session-date-mar2": "ts-node scripts/migrate-session-date-feb23-to-mar2.ts"
+    "migrate:session-date-mar2": "ts-node scripts/migrate-session-date-feb23-to-mar2.ts",
+    "set-password": "ts-node scripts/set-password.ts"
   },
   "dependencies": {
     "@azure/identity": "^4.5.0",
