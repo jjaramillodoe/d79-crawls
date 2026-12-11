@@ -17,12 +17,12 @@ const TIMES: Record<SlotType, string[]> = {
   evening: ['17:30', '18:30'],
 };
 
-/** Friday's site crawls run 10:00 AM to 12:00 PM, so no session starts during them. */
-const duringCrawls = (date: string, time: string) => date === '2027-02-26' && time < '12:00';
+/** Friday's site crawls run 10:00 AM to 12:00 PM, so that day's sessions start at 1:00 PM. */
+const duringCrawls = (date: string, time: string) => date === '2027-02-26' && time < '13:00';
 
 /**
  * The 2027 slot grid: every time on every day of the week except during the
- * crawls, 14 daytime and 10 evening. Each type needs at least as many slots as
+ * crawls, 13 daytime and 10 evening. Each type needs at least as many slots as
  * there are PICK_PROGRAMS.
  */
 const SLOT_GRID = DAYS.flatMap((date) =>
