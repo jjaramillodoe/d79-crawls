@@ -4,6 +4,7 @@ import Session from '@/models/Session';
 import Registration from '@/models/Registration';
 import mongoose from 'mongoose';
 import { toTitleCase } from '@/lib/utils';
+import { isCurrentSeason } from '@/lib/season';
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +41,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { message: 'Session not found' },
         { status: 404 }
+      );
+    }
+
+    if (!isCurrentSeason(session.sessionDate)) {
+      return NextResponse.json(
+        { message: "Registration for this session isn't open. The 2027 dates are coming soon." },
+        { status: 400 }
       );
     }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Session from '@/models/Session';
+import { SEASON_START } from '@/lib/season';
 import { D79_PROGRAMS, PROGRAM_DESCRIPTIONS } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
@@ -13,16 +14,17 @@ export async function GET() {
     // Get one session for each program to use its _id as the program identifier
     const programs = await Promise.all(
       D79_PROGRAMS.map(async (programName) => {
-        const session = await Session.findOne({
-          programName: { $regex: new RegExp(`^${programName}$`, 'i') }
-        })
-          .select('_id programName')
-          .lean();
+        const byName = { programName: { $regex: new RegExp(`^${programName}$`, 'i') } };
+        const [session, scheduled] = await Promise.all([
+          Session.findOne(byName).select('_id programName').lean(),
+          Session.exists({ ...byName, sessionDate: { $gte: SEASON_START } }),
+        ]);
 
         const info = PROGRAM_DESCRIPTIONS[programName];
         return {
           _id: session?._id ? session._id.toString() : null,
           name: programName,
+          scheduled: Boolean(scheduled),
           description: info?.description ?? undefined,
           website: info?.website ?? undefined,
         };

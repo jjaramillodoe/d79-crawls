@@ -157,7 +157,7 @@ export default function ProgramPage({ params }: PageProps) {
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { data: sessions, isLoading, error, refetch, isFetching } = useQuery<Session[]>({
+  const { data, isLoading, error, refetch, isFetching } = useQuery<{ programName: string; sessions: Session[] }>({
     queryKey: ['sessions', program],
     queryFn: async () => {
       if (!program) {
@@ -195,35 +195,17 @@ export default function ProgramPage({ params }: PageProps) {
     );
   }
 
-  if (!sessions || sessions.length === 0) {
-    return (
-      <PageFrame maxWidth="xl">
-        <BackLink {...BACK_TO_PROGRAMS} />
-        <Column background="surface" border radius="l" shadow="m" padding="40">
-          <EmptyState
-            icon="video"
-            title="No Sessions Available"
-            description="There are currently no sessions scheduled for this program."
-            action={
-              <Button href={BACK_TO_PROGRAMS.href} variant="secondary" prefixIcon="arrowLeft">
-                {BACK_TO_PROGRAMS.label}
-              </Button>
-            }
-          />
-        </Column>
-      </PageFrame>
-    );
-  }
+  if (!data) return null;
 
   const handleRegister = (session: Session) => {
     setSelectedSession(session);
     setIsModalOpen(true);
   };
 
+  const { programName, sessions } = data;
   const daytimeSessions = sessions.filter((session) => session.sessionType === 'daytime');
   const eveningSessions = sessions.filter((session) => session.sessionType === 'evening');
 
-  const programName = sessions[0].programName;
   const programInfo = PROGRAM_DESCRIPTIONS[programName];
   const programLinks = [
     programInfo?.website && { href: programInfo.website, label: programInfo.websiteLabel ?? 'Learn more' },
@@ -239,15 +221,32 @@ export default function ProgramPage({ params }: PageProps) {
           {programName}
         </Heading>
         <Text onBackground="neutral-weak" textVariant="body-default-l">
-          Info sessions, February 2027. Choose a session to register; they&apos;re open to the public.
+          {sessions.length > 0
+            ? "Info sessions, February 2027. Choose a session to register; they're open to the public."
+            : 'Info sessions, February 2027. Open to the public.'}
         </Text>
       </Column>
 
-      <StatTiles columns={3}>
-        <StatTile icon="video" label="Sessions" value={sessions.length} />
-        <StatTile icon="light" label="Daytime" value={daytimeSessions.length} />
-        <StatTile icon="dark" label="Evening" value={eveningSessions.length} />
-      </StatTiles>
+      {sessions.length > 0 ? (
+        <StatTiles columns={3}>
+          <StatTile icon="video" label="Sessions" value={sessions.length} />
+          <StatTile icon="light" label="Daytime" value={daytimeSessions.length} />
+          <StatTile icon="dark" label="Evening" value={eveningSessions.length} />
+        </StatTiles>
+      ) : (
+        <Column background="surface" border radius="l" shadow="m" padding="40">
+          <EmptyState
+            icon="calendar"
+            title="2027 dates coming soon"
+            description="This program's daytime and evening session times are being scheduled. Check back here to register."
+            action={
+              <Button href={BACK_TO_PROGRAMS.href} variant="secondary" prefixIcon="arrowLeft">
+                {BACK_TO_PROGRAMS.label}
+              </Button>
+            }
+          />
+        </Column>
+      )}
 
       {/* Program description */}
       {programInfo?.description && (

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Session from '@/models/Session';
 import mongoose from 'mongoose';
+import { SEASON_START } from '@/lib/season';
 
 export async function GET(
   request: Request,
@@ -42,7 +43,8 @@ export async function GET(
     // contain "." and could contain "(" or "+".
     const escapedName = programName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const sessions = await Session.find({
-      programName: { $regex: new RegExp(`^${escapedName}$`, 'i') }
+      programName: { $regex: new RegExp(`^${escapedName}$`, 'i') },
+      sessionDate: { $gte: SEASON_START },
     })
       .sort({ sessionDate: 1, sessionTime: 1 })
       .lean();
@@ -61,7 +63,7 @@ export async function GET(
     }));
 
     console.log(`Found ${sessions.length} sessions for program: ${programName}`);
-    return NextResponse.json(sessionsWithStringIds);
+    return NextResponse.json({ programName, sessions: sessionsWithStringIds });
   } catch (error) {
     console.error('Error fetching sessions:', error);
     return NextResponse.json(

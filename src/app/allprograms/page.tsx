@@ -20,6 +20,8 @@ import { BackLink, LoadingState, PageFrame } from '@/components/PageShell';
 interface Program {
   _id: string;
   name: string;
+  /** Whether this year's session dates are set. */
+  scheduled: boolean;
   description?: string;
   website?: string;
 }
@@ -79,6 +81,8 @@ export default function AllProgramsPage() {
     );
   }
 
+  const anyScheduled = programs.some((program) => program.scheduled);
+
   return (
     <PageFrame maxWidth="xl">
       <BackLink />
@@ -88,7 +92,10 @@ export default function AllProgramsPage() {
           D79 Programs
         </Heading>
         <Text onBackground="neutral-weak" textVariant="body-default-l">
-          Info sessions run February 22 – 25, 2027. Choose a program to see its sessions and register.
+          Info sessions run February 22 – 25, 2027.{' '}
+          {anyScheduled
+            ? 'Choose a program to see its sessions and register.'
+            : 'Session times are coming soon. Choose a program to learn more.'}
         </Text>
       </Column>
 
@@ -104,7 +111,7 @@ export default function AllProgramsPage() {
           <Column as="li" key={program._id}>
             <Card
               href={`/allprograms/${program._id}`}
-              aria-label={`View sessions for ${program.name}`}
+              aria-label={program.scheduled ? `View sessions for ${program.name}` : `Learn more about ${program.name}`}
               direction="column"
               fill
               border="neutral-alpha-medium"
@@ -128,7 +135,7 @@ export default function AllProgramsPage() {
               </Text>
               <Row gap="4" vertical="center" marginTop="auto">
                 <Text textVariant="label-strong-s" onBackground="brand-medium">
-                  View sessions
+                  {program.scheduled ? 'View sessions' : 'Learn more'}
                 </Text>
                 <Icon name="arrowRight" size="xs" onBackground="brand-medium" />
               </Row>
