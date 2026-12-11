@@ -1,4 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
+// Registers the Crawl model, which populate('crawlId') needs. Without this, a
+// route that only imports CrawlRegistration fails on a fresh server instance.
+import './Crawl';
 import { RegistrationStatus } from '@/types/registration';
 
 export interface ICrawlRegistration extends Document {

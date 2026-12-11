@@ -14,6 +14,7 @@ import {
   useAdminRecord,
   useSaveRecord,
   type RegistrationStatusValue,
+  FormCell,
 } from '../../_components/detail';
 import { useDeleteRecord } from '../../_components/queries';
 import type { AdminCrawlRegistration } from '../../_components/types';
@@ -82,10 +83,11 @@ function CrawlRegistrationForm({ registration }: { registration: AdminCrawlRegis
   );
 
   return (
-    <Column {...surface}>
+    <Column {...surface} flex={2} fillWidth>
       <Form
         as="form"
         density="spacious"
+        columns={{ xl: 2, l: 2, m: 2, s: 1 }}
         pending={save.isPending}
         onSubmit={(e) => {
           e.preventDefault();
@@ -110,14 +112,17 @@ function CrawlRegistrationForm({ registration }: { registration: AdminCrawlRegis
           autoComplete="off"
           required
         />
-        <StatusField value={form.status} onChange={(value) => set('status', value)} />
-        <Checkbox
-          label="Confirmation email sent"
-          description="Tick this once the registrant has been emailed. Confirmed registrations left unticked are picked up by the email flow."
-          checked={form.emailSent}
-          onCheckedChange={(checked) => set('emailSent', checked)}
-        />
+        <StatusField span={2} value={form.status} onChange={(value) => set('status', value)} />
+        <FormCell span={2}>
+          <Checkbox
+            label="Confirmation email sent"
+            description="Tick this once the registrant has been emailed. Confirmed registrations left unticked are picked up by the email flow."
+            checked={form.emailSent}
+            onCheckedChange={(checked) => set('emailSent', checked)}
+          />
+        </FormCell>
         <FormActions
+          span={2}
           saving={save.isPending}
           error={save.error}
           onDelete={() => setConfirmingDelete(true)}

@@ -14,6 +14,7 @@ import {
   useAdminRecord,
   useSaveRecord,
   type RegistrationStatusValue,
+  FormCell,
 } from '../../_components/detail';
 import { useDeleteRecord } from '../../_components/queries';
 import type { AdminRegistration } from '../../_components/types';
@@ -69,10 +70,11 @@ function RegistrationForm({ registration }: { registration: AdminRegistration })
   const remove = useDeleteRecord('/api/admin/registrations', [['admin-registrations']], 'registration');
 
   return (
-    <Column {...surface}>
+    <Column {...surface} flex={2} fillWidth>
       <Form
         as="form"
         density="spacious"
+        columns={{ xl: 2, l: 2, m: 2, s: 1 }}
         pending={save.isPending}
         onSubmit={(e) => {
           e.preventDefault();
@@ -111,19 +113,24 @@ function RegistrationForm({ registration }: { registration: AdminRegistration })
           onChange={(e) => set('agencyName', e.target.value)}
           description="For attendees who aren't NYCPS staff"
         />
-        <Checkbox
-          label="NYCPS staff member"
-          checked={form.isNYCPSStaff}
-          onCheckedChange={(checked) => set('isNYCPSStaff', checked)}
-        />
-        <StatusField value={form.status} onChange={(value) => set('status', value)} />
-        <Checkbox
-          label="Confirmation email sent"
-          description="Tick this once the registrant has been emailed. Confirmed registrations left unticked are picked up by the email flow."
-          checked={form.emailSent}
-          onCheckedChange={(checked) => set('emailSent', checked)}
-        />
+        <FormCell>
+          <Checkbox
+            label="NYCPS staff member"
+            checked={form.isNYCPSStaff}
+            onCheckedChange={(checked) => set('isNYCPSStaff', checked)}
+          />
+        </FormCell>
+        <StatusField span={2} value={form.status} onChange={(value) => set('status', value)} />
+        <FormCell span={2}>
+          <Checkbox
+            label="Confirmation email sent"
+            description="Tick this once the registrant has been emailed. Confirmed registrations left unticked are picked up by the email flow."
+            checked={form.emailSent}
+            onCheckedChange={(checked) => set('emailSent', checked)}
+          />
+        </FormCell>
         <FormActions
+          span={2}
           saving={save.isPending}
           error={save.error}
           onDelete={() => setConfirmingDelete(true)}

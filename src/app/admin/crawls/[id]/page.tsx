@@ -86,7 +86,7 @@ function CrawlForm({ crawl }: { crawl: CrawlDetail }) {
   );
 
   return (
-    <Column {...surface}>
+    <Column {...surface} flex={2} fillWidth>
       <Form
         as="form"
         density="spacious"

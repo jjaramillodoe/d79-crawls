@@ -141,11 +141,16 @@ export function DetailShell<T>({
       </Feedback>
     );
   } else {
-    body = children(query.data as T);
+    // Details and form side by side on wide screens, stacked on small ones.
+    body = (
+      <Row fillWidth gap="24" vertical="start" s={{ direction: 'column' }}>
+        {children(query.data as T)}
+      </Row>
+    );
   }
 
   return (
-    <PageFrame maxWidth="40rem">
+    <PageFrame maxWidth="xl">
       <BackLink href="/admin" label="Back to Admin Dashboard" />
       <Column gap="8">
         <Heading as="h1" textVariant="display-strong-s">
@@ -173,7 +178,7 @@ export const surface = {
 /** Read-only facts as label / value rows. */
 export function Facts({ title, items }: { title: string; items: Array<{ label: string; value: ReactNode }> }) {
   return (
-    <Column {...surface} gap="16">
+    <Column {...surface} flex={1} fillWidth gap="16">
       <Heading as="h2" textVariant="heading-strong-m">
         {title}
       </Heading>
@@ -225,6 +230,11 @@ export function LabeledControl({
   );
 }
 
+/** A grid cell for a Form child that has no `span` prop of its own, such as a Checkbox. */
+export function FormCell({ children }: { children: ReactNode; /** Read by a parent Form. */ span?: number }) {
+  return <Column vertical="center">{children}</Column>;
+}
+
 export type RegistrationStatusValue = 'CONFIRMED' | 'CANCELLED';
 
 /** Confirmed / Cancelled, always both shown. */
@@ -234,6 +244,8 @@ export function StatusField({
 }: {
   value: RegistrationStatusValue;
   onChange: (value: RegistrationStatusValue) => void;
+  /** Read by a parent Form: how many of its columns this takes. */
+  span?: number;
 }) {
   return (
     <LabeledControl labelId="status-label" label="Status">

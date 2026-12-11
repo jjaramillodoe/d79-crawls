@@ -61,7 +61,7 @@ function MeetingForm({ session }: { session: AdminSession }) {
   };
 
   return (
-    <Column {...surface} gap="24">
+    <Column {...surface} flex={2} fillWidth gap="24">
       <Column gap="4">
         <Heading as="h2" textVariant="heading-strong-m">
           Meeting information
