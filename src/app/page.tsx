@@ -21,6 +21,8 @@ import SiteLogos from '@/components/SiteLogos';
 interface Program {
   _id: string;
   name: string;
+  /** Whether this year's session dates are set. */
+  scheduled: boolean;
 }
 
 // February 23, 2027 at 10:00 AM Eastern Time
@@ -132,6 +134,9 @@ export default function Home() {
     },
   });
 
+  // Until the session dates are set (or known), don't invite people to register
+  const registrationOpen = programs?.some((program) => program.scheduled) ?? false;
+
   // Countdown timer
   useEffect(() => {
     const updateTimer = () => {
@@ -228,7 +233,7 @@ export default function Home() {
               audience="Open to the public"
               audienceTone="success"
               audienceIcon="people"
-              action="Register now"
+              action={registrationOpen ? 'Register now' : 'View programs'}
             />
             <EventCard
               href="/crawls"
@@ -246,7 +251,7 @@ export default function Home() {
           {/* Call to action */}
           <Row gap="12" wrap horizontal="center">
             <Button href="/allprograms" size="l" suffixIcon="arrowRight">
-              Register for sessions
+              {registrationOpen ? 'Register for sessions' : 'View programs'}
             </Button>
             <Button href="/meetings" size="l" variant="secondary" prefixIcon="video">
               View all meetings
