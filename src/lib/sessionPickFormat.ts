@@ -33,3 +33,27 @@ export const slotShort = (slot: { date: string; time: string }) =>
     day: 'numeric',
     timeZone: 'UTC',
   })} · ${formatTime(slot.time)}`;
+
+const CITYWIDE = ['Pathways to Graduation', 'YABC', 'Adult Education', 'ALC'];
+
+/**
+ * A note asking the principal to coordinate with others before picking, or
+ * null when the program picks on its own.
+ */
+export function coordinationNote(programName: string): { title: string; description: string } | null {
+  if (CITYWIDE.includes(programName)) {
+    const others = CITYWIDE.filter((p) => p !== programName).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return {
+      title: 'Citywide programs will present as one',
+      description: `Please coordinate with the other citywide principals (${others}) to decide who will present on behalf of everyone.`,
+    };
+  }
+  const shared = programName.split(' & ');
+  if (shared.length === 2) {
+    return {
+      title: `Your session is shared by ${shared[0]} and ${shared[1]}`,
+      description: 'Please coordinate with each other when selecting the times.',
+    };
+  }
+  return null;
+}

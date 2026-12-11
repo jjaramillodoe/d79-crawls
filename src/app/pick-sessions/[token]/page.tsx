@@ -19,7 +19,7 @@ import {
 } from '@once-ui-system/core';
 import { LoadingState, PageFrame } from '@/components/PageShell';
 import { StatusPage } from '@/components/StatusPage';
-import { deadlineLabel, slotLabel } from '@/lib/sessionPickFormat';
+import { coordinationNote, deadlineLabel, slotLabel } from '@/lib/sessionPickFormat';
 import type { PickFormState, ProgramPick, PublicSlot, SlotType } from '@/types/sessionPick';
 
 class HttpError extends Error {
@@ -92,6 +92,7 @@ export default function PickSessionsPage() {
   }
 
   const data = state.data;
+  const note = coordinationNote(data.programName);
   return (
     <PageFrame maxWidth="40rem">
       <Column gap="12">
@@ -105,6 +106,10 @@ export default function PickSessionsPage() {
           {data.programName}
         </Heading>
       </Column>
+
+      {note && !data.closed && data.picks.length === 0 && (
+        <Feedback tone="brand" title={note.title} description={note.description} />
+      )}
 
       {data.picks.length > 0 ? (
         <Confirmed state={data} />
