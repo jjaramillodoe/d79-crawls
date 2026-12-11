@@ -7,7 +7,7 @@ export const D79_PROGRAMS = [
   'ALC',
   'ReSTART Academy',
   'East River Academy & Passages',
-  'Referral Centers',
+  'Referral Centers for High School Alternatives',
   'Other'
 ] as const;
 
@@ -55,8 +55,8 @@ export const PROGRAM_DESCRIPTIONS: Record<string, { description: string; website
       'East River Academy serves students who are incarcerated on Rikers Island ages 18+. Passages Academy serves students in the custody of ACS and are located in secure and non-secure detention and placement facilities.',
     website: 'https://www.passagesacademy.org',
   },
-  'Referral Centers': {
+  'Referral Centers for High School Alternatives': {
     description:
-      'Referral Centers for High School Alternatives can help you enroll in Pathways to Graduation, explore all possible paths to a high school diploma, and get referrals for childcare, counseling, substance abuse treatment and additional programs.',
+      'Referral Centers can help you enroll in Pathways to Graduation, explore all possible paths to a high school diploma, and get referrals for childcare, counseling, substance abuse treatment and additional programs.',
   },
 };

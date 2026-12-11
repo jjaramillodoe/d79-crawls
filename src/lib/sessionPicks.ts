@@ -46,6 +46,16 @@ const isDuplicateKey = (error: unknown) =>
 const sortSlots = <T extends { date: string; time: string }>(slots: T[]) =>
   [...slots].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
+/** Referral Centers was first added under a short name; its link, picks and sessions move to the full one. */
+async function renameReferralCenters() {
+  const from = { programName: 'Referral Centers' };
+  const to = { programName: 'Referral Centers for High School Alternatives' };
+  if (await PickInvite.exists(to)) return;
+  await PickSlot.updateMany(from, { $set: to });
+  await Session.updateMany(from, { $set: to });
+  await PickInvite.updateOne(from, { $set: to });
+}
+
 let setupDone: Promise<void> | null = null;
 
 /**
@@ -64,6 +74,7 @@ export function ensureSetup(): Promise<void> {
       })),
     );
     await PickSlot.deleteMany({ programName: null, $nor: SLOT_GRID });
+    await renameReferralCenters();
     await PickInvite.bulkWrite(
       PICK_PROGRAMS.map((programName) => ({
         updateOne: {
