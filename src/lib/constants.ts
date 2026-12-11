@@ -7,6 +7,7 @@ export const D79_PROGRAMS = [
   'ALC',
   'ReSTART Academy',
   'East River Academy & Passages',
+  'Referral Centers',
   'Other'
 ] as const;
 

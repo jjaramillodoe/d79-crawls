@@ -96,7 +96,7 @@ export default function AllProgramsPage() {
           D79 Programs
         </Heading>
         <Text onBackground="neutral-weak" textVariant="body-default-l">
-          Info sessions run February 22 – 25, 2027.{' '}
+          Info sessions run February 22 – 26, 2027.{' '}
           {anyScheduled
             ? registration && !registration.open
               ? `Registration opens ${opensLabel(registration.opensAt)}. Choose a program to see its sessions.`
@@ -107,8 +107,8 @@ export default function AllProgramsPage() {
 
       <StatTiles columns={3}>
         <StatTile icon="people" label="Programs" value={programs.length} />
-        <StatTile icon="video" label="Sessions" value={16} hint="Daytime and evening" />
-        <StatTile icon="calendar" label="Dates" value="Feb 22 – 25" hint="2027 · online" />
+        <StatTile icon="video" label="Sessions" value={programs.length * 2} hint="Daytime and evening" />
+        <StatTile icon="calendar" label="Dates" value="Feb 22 – 26" hint="2027 · online" />
       </StatTiles>
 
       {/* Programs: one card each, two across on wide screens */}

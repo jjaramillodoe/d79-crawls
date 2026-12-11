@@ -36,7 +36,7 @@ interface Meeting {
   capacity: number;
 }
 
-const RELEASE_LABEL = 'February 23, 2027 at 10:00 AM Eastern Time';
+const RELEASE_LABEL = 'February 22, 2027 at 10:00 AM Eastern Time';
 
 type Platform = { label: string; icon: IconName; tone: 'brand' | 'accent' | 'neutral' };
 
@@ -70,8 +70,8 @@ export default function MeetingsPage() {
   // Check if meetings page should be available
   useEffect(() => {
     const checkAvailability = () => {
-      // Release: February 23, 2027 at 10:00 AM Eastern (EST, UTC-5) = 15:00 UTC
-      const releaseDateUTC = new Date('2027-02-23T15:00:00Z');
+      // Release: February 22, 2027 at 10:00 AM Eastern (EST, UTC-5) = 15:00 UTC
+      const releaseDateUTC = new Date('2027-02-22T15:00:00Z');
       const now = new Date();
 
       const available = now >= releaseDateUTC;

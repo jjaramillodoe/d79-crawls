@@ -26,8 +26,8 @@ interface Program {
   scheduled: boolean;
 }
 
-// February 23, 2027 at 10:00 AM Eastern Time
-const EVENT_DATE = new Date('2027-02-23T10:00:00').getTime();
+// February 22, 2027 at 10:00 AM Eastern Time
+const EVENT_DATE = new Date('2027-02-22T10:00:00-05:00').getTime();
 
 const HIGHLIGHTS: { icon: IconName; text: string }[] = [
   { icon: 'sparkle', text: 'Discover the opportunities within D79' },
@@ -169,7 +169,7 @@ export default function Home() {
 
         {/* Header */}
         <Column gap="24" horizontal="center">
-          <Tag tone="brand" size="l" prefixIcon="sparkle" label="FEB 22 - 25, 2027" />
+          <Tag tone="brand" size="l" prefixIcon="sparkle" label="FEB 22 - 26, 2027" />
           <Heading as="h1" textVariant="display-strong-xl" onBackground="brand-strong" align="center">
             DISTRICT 79
             <br />
@@ -187,7 +187,7 @@ export default function Home() {
           </Row>
         </Column>
 
-        {/* Statistics: only the program count is fetched; the rest are fixed */}
+        {/* Statistics: every program has one daytime and one evening session */}
         <Grid fillWidth columns="4" s={{ columns: "2" }} gap="16">
           <StatTile
             icon="people"
@@ -196,9 +196,9 @@ export default function Home() {
             hint={programsError ? "Couldn't load the program count" : undefined}
             loading={programsLoading}
           />
-          <StatTile icon="video" label="Sessions" value={16} />
-          <StatTile icon="time" label="Days" value={4} />
-          <StatTile icon="calendar" label="Evening" value={8} />
+          <StatTile icon="video" label="Sessions" value={programs ? programs.length * 2 : '—'} loading={programsLoading} />
+          <StatTile icon="time" label="Days" value={5} />
+          <StatTile icon="calendar" label="Evening" value={programs?.length ?? '—'} loading={programsLoading} />
         </Grid>
 
         {/* Main content */}
@@ -229,7 +229,7 @@ export default function Home() {
             <EventCard
               href="/allprograms"
               icon="video"
-              date="February 22 – 25, 2027"
+              date="February 22 – 26, 2027"
               title="Virtual Sessions"
               description="Meet D79 programs online, with daytime and evening sessions to fit your schedule."
               audience="Open to the public"

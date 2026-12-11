@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'crypto';
 import connectDB from '@/lib/mongodb';
 import { D79_PROGRAMS } from '@/lib/constants';
 import Session from '@/models/Session';
+import Registration from '@/models/Registration';
 import { PickInvite, PickSettings, PickSlot, type IPickSlot } from '@/models/SessionPick';
 import type { AdminPickState, PickFormState, ProgramPick, SlotType } from '@/types/sessionPick';
 
@@ -10,28 +11,19 @@ const SETTINGS_KEY = 'session-picks-2027';
 /** The programs that get a link: every D79 program except the "Other" catch-all. */
 export const PICK_PROGRAMS: string[] = D79_PROGRAMS.filter((p) => p !== 'Other');
 
+const DAYS = ['2027-02-22', '2027-02-23', '2027-02-24', '2027-02-25', '2027-02-26'];
+const TIMES: Record<SlotType, string[]> = {
+  daytime: ['11:00', '12:00', '13:00'],
+  evening: ['17:30', '18:30'],
+};
+
 /**
- * The 2027 slot grid: last year's 16 slots, moved to the same weekdays in 2027
- * (as in scripts/seed-sessions.ts). Eight of each type, one per program.
+ * The 2027 slot grid: every time on every day of the week, 15 daytime and 10
+ * evening. Each type needs at least as many slots as there are PICK_PROGRAMS.
  */
-const SLOT_GRID: { date: string; time: string; type: SlotType }[] = [
-  { date: '2027-02-23', time: '12:00', type: 'daytime' },
-  { date: '2027-02-23', time: '13:00', type: 'daytime' },
-  { date: '2027-02-24', time: '11:00', type: 'daytime' },
-  { date: '2027-02-24', time: '12:00', type: 'daytime' },
-  { date: '2027-02-24', time: '13:00', type: 'daytime' },
-  { date: '2027-02-25', time: '11:00', type: 'daytime' },
-  { date: '2027-02-25', time: '12:00', type: 'daytime' },
-  { date: '2027-02-25', time: '13:00', type: 'daytime' },
-  { date: '2027-02-23', time: '17:30', type: 'evening' },
-  { date: '2027-02-23', time: '18:30', type: 'evening' },
-  { date: '2027-02-24', time: '17:30', type: 'evening' },
-  { date: '2027-02-24', time: '18:30', type: 'evening' },
-  { date: '2027-02-25', time: '17:30', type: 'evening' },
-  { date: '2027-02-25', time: '18:30', type: 'evening' },
-  { date: '2027-03-01', time: '17:30', type: 'evening' },
-  { date: '2027-03-01', time: '18:30', type: 'evening' },
-];
+const SLOT_GRID = DAYS.flatMap((date) =>
+  (['daytime', 'evening'] as const).flatMap((type) => TIMES[type].map((time) => ({ date, time, type }))),
+);
 
 export class PickError extends Error {
   constructor(
@@ -52,7 +44,8 @@ let setupDone: Promise<void> | null = null;
 
 /**
  * Creates the slots, one invite per program and the settings document, if
- * missing. Safe to run any number of times: it only ever inserts.
+ * missing, and drops free slots that are no longer in the grid. Safe to run any
+ * number of times: it never touches a slot a program holds.
  */
 export function ensureSetup(): Promise<void> {
   setupDone ??= (async () => {
@@ -64,6 +57,7 @@ export function ensureSetup(): Promise<void> {
         updateOne: { filter: slot, update: { $setOnInsert: slot }, upsert: true },
       })),
     );
+    await PickSlot.deleteMany({ programName: null, $nor: SLOT_GRID });
     await PickInvite.bulkWrite(
       PICK_PROGRAMS.map((programName) => ({
         updateOne: {
@@ -316,6 +310,24 @@ export async function applyToSessions(): Promise<{ updated: number; created: num
     throw new PickError(`Every program needs both slots first. Missing: ${missing.join(', ')}.`, 409);
   }
 
+  // Remember the sessions as they were before the first apply, so a test round can be undone.
+  const settings = await getSettings();
+  if (!settings.beforeApply) {
+    const sessions = await Session.find({ programName: { $in: PICK_PROGRAMS } }).lean();
+    await PickSettings.updateOne(
+      { key: SETTINGS_KEY },
+      {
+        $set: {
+          beforeApply: {
+            at: new Date(),
+            sessions: sessions.map((s) => ({ id: s._id, date: s.sessionDate, time: s.sessionTime })),
+            created: [],
+          },
+        },
+      },
+    );
+  }
+
   let updated = 0;
   let created = 0;
   for (const slot of slots) {
@@ -326,7 +338,7 @@ export async function applyToSessions(): Promise<{ updated: number; created: num
     if (result.matchedCount) {
       updated++;
     } else {
-      await Session.create({
+      const session = await Session.create({
         name: 'D79 Staff',
         email: 'd79@schools.nyc.gov',
         programName: slot.programName,
@@ -335,9 +347,41 @@ export async function applyToSessions(): Promise<{ updated: number; created: num
         sessionType: slot.type,
         capacity: 250,
       });
+      await PickSettings.updateOne({ key: SETTINGS_KEY }, { $push: { 'beforeApply.created': session._id } });
       created++;
     }
   }
   await PickSettings.updateOne({ key: SETTINGS_KEY }, { $set: { appliedAt: new Date() } });
   return { updated, created };
+}
+
+/**
+ * Starts the round over: frees every slot, clears the deadline and, if the picks
+ * were applied, puts the Session records back as they were. Links stay the same.
+ * Refused once anyone has registered for the applied sessions.
+ */
+export async function resetRound() {
+  await ensureSetup();
+  const { beforeApply } = await getSettings();
+
+  if (beforeApply) {
+    const sessionIds = [...beforeApply.sessions.map((s) => s.id), ...beforeApply.created];
+    if (await Registration.exists({ sessionId: { $in: sessionIds }, createdAt: { $gte: beforeApply.at } })) {
+      throw new PickError("People have registered since the picks were applied, so the round can't be reset.", 409);
+    }
+  }
+
+  // Reopen before freeing the slots: a closed round would draw them again.
+  await PickSettings.updateOne({ key: SETTINGS_KEY }, { $set: { deadline: null, closedAt: null } });
+  await PickSlot.updateMany({}, { $set: CLEARED });
+  await PickSlot.deleteMany({ $nor: SLOT_GRID });
+
+  if (beforeApply) {
+    for (const { id, date, time } of beforeApply.sessions) {
+      await Session.updateOne({ _id: id }, { $set: { sessionDate: date, sessionTime: time } });
+    }
+    await Session.deleteMany({ _id: { $in: beforeApply.created } });
+  }
+  // Last, so a reset that fails partway can simply be run again.
+  await PickSettings.updateOne({ key: SETTINGS_KEY }, { $set: { appliedAt: null, beforeApply: null } });
 }

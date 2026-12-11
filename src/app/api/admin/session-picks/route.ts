@@ -6,6 +6,7 @@ import {
   getAdminState,
   PickError,
   releaseProgram,
+  resetRound,
   setDeadline,
 } from '@/lib/sessionPicks';
 
@@ -45,7 +46,7 @@ export async function PATCH(request: Request) {
   }
 }
 
-/** { action: 'assign' } | { action: 'apply' } | { action: 'release', programName } */
+/** { action: 'assign' } | { action: 'apply' } | { action: 'release', programName } | { action: 'reset' } */
 export async function POST(request: Request) {
   const denied = await denyUnlessAdmin();
   if (denied) return denied;
@@ -62,6 +63,10 @@ export async function POST(request: Request) {
       }
       case 'release': {
         await releaseProgram(String(body.programName ?? ''));
+        return NextResponse.json({ state: await getAdminState() });
+      }
+      case 'reset': {
+        await resetRound();
         return NextResponse.json({ state: await getAdminState() });
       }
       default:

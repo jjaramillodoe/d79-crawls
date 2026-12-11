@@ -1,4 +1,4 @@
-import mongoose, { Schema, type Document } from 'mongoose';
+import mongoose, { Schema, type Document, type Types } from 'mongoose';
 import type { PickSource, SlotType } from '@/types/sessionPick';
 
 /**
@@ -59,6 +59,12 @@ export interface IPickSettings extends Document {
   closedAt: Date | null;
   /** When the picks were last copied onto the Session records. */
   appliedAt: Date | null;
+  /** The Session records before the first apply, and any it created, so a reset can undo it. */
+  beforeApply: {
+    at: Date;
+    sessions: { id: Types.ObjectId; date: string; time: string }[];
+    created: Types.ObjectId[];
+  } | null;
 }
 
 const PickSettingsSchema = new Schema<IPickSettings>(
@@ -67,6 +73,7 @@ const PickSettingsSchema = new Schema<IPickSettings>(
     deadline: { type: Date, default: null },
     closedAt: { type: Date, default: null },
     appliedAt: { type: Date, default: null },
+    beforeApply: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true },
 );

@@ -74,7 +74,7 @@ function toLocalInput(iso: string | null) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-type Pending = { kind: 'assign' } | { kind: 'apply' } | { kind: 'release'; programName: string } | null;
+type Pending = { kind: 'assign' } | { kind: 'apply' } | { kind: 'reset' } | { kind: 'release'; programName: string } | null;
 
 export function SessionPicksTab() {
   const queryClient = useQueryClient();
@@ -124,7 +124,9 @@ export function SessionPicksTab() {
           ? `Picks closed. Assigned ${result.assigned ?? 0} slot${result.assigned === 1 ? '' : 's'} at random.`
           : p.kind === 'apply'
             ? `Updated ${result.updated ?? 0} sessions${result.created ? `, created ${result.created}` : ''}.`
-            : `Released ${p.programName}'s picks.`;
+            : p.kind === 'reset'
+              ? 'Round reset. Set a deadline before you email the principals.'
+              : `Released ${p.programName}'s picks.`;
       onDone(result.state, message);
     },
     onError,
@@ -229,6 +231,13 @@ export function SessionPicksTab() {
         "This frees the program's two slots so its principal can pick again while the form is open. Other programs can take those slots in the meantime.",
       label: 'Release',
     },
+    reset: {
+      title: 'Reset the whole round?',
+      description: `This clears every program's picks and the deadline.${
+        data?.appliedAt ? ' Sessions go back to the dates and times they had before the picks were applied.' : ''
+      } Each program keeps the same link. Use it to start fresh after a test.`,
+      label: 'Reset round',
+    },
   };
   const confirm = pending ? pendingCopy[pending.kind] : null;
 
@@ -297,6 +306,15 @@ export function SessionPicksTab() {
           <Button size="s" prefixIcon="calendar" disabled={!complete} onClick={() => setPending({ kind: 'apply' })}>
             Apply to sessions
           </Button>
+          <Button
+            variant="tertiary"
+            tone="danger"
+            size="s"
+            disabled={!data || !(data.deadline || data.closed || data.appliedAt || data.slots.some((s) => s.programName))}
+            onClick={() => setPending({ kind: 'reset' })}
+          >
+            Reset round
+          </Button>
         </Row>
       </Column>
 
@@ -343,7 +361,7 @@ export function SessionPicksTab() {
               Cancel
             </Button>
             <Button
-              tone={pending?.kind === 'release' ? 'danger' : undefined}
+              tone={pending?.kind === 'release' || pending?.kind === 'reset' ? 'danger' : undefined}
               loading={act.isPending}
               onClick={() => pending && act.mutate(pending)}
             >
