@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   Column,
   Grid,
@@ -34,6 +35,8 @@ function FooterHeading({ icon, children }: { icon: IconName; children: ReactNode
 }
 
 export default function Footer() {
+  // The admin dashboard uses the wider xl layout; keep the footer lined up with it.
+  const wide = usePathname() === '/admin';
   return (
     <Column
       as="footer"
@@ -45,7 +48,7 @@ export default function Footer() {
       paddingX="16"
       paddingY="48"
     >
-      <Column maxWidth="l" gap="32">
+      <Column maxWidth={wide ? 'xl' : 'l'} gap="32">
         <Grid columns="3" s={{ columns: "1" }} gap="32">
           {/* About */}
           <Column gap="12">
