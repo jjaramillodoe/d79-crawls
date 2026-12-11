@@ -114,6 +114,9 @@ function Dashboard({ user, onLogout }: { user: AdminUser; onLogout: () => void }
               </Text>
             </Column>
           </Row>
+          <Button variant="secondary" size="s" prefixIcon="chart" href="/admin/analytics">
+            Analytics
+          </Button>
           <Button variant="secondary" size="s" prefixIcon="key" onClick={() => setPasswordOpen(true)}>
             Change password
           </Button>
