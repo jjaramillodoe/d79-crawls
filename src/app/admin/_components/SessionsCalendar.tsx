@@ -31,16 +31,22 @@ function weekLabel(days: string[]) {
   return `${fmt(first, { month: 'long', day: 'numeric' })} – ${fmt(last, sameMonth ? { day: 'numeric' } : { month: 'long', day: 'numeric' })}, ${fmt(last, { year: 'numeric' })}`;
 }
 
+export type CalendarSession = Pick<
+  AdminSession,
+  '_id' | 'programName' | 'sessionDate' | 'sessionTime' | 'sessionType' | 'capacity'
+>;
+
 /**
  * One week of sessions, Monday to Friday (weekend days appear only when a
  * session falls on one), with arrows to step between weeks that have sessions.
+ * Without `countFor` it is a preview: cards show no capacity and don't open a session.
  */
 export function SessionsCalendar({
   sessions,
   countFor,
 }: {
-  sessions: AdminSession[];
-  countFor: (session: AdminSession) => number;
+  sessions: CalendarSession[];
+  countFor?: (session: CalendarSession) => number;
 }) {
   const router = useRouter();
   const weeks = useMemo(() => [...new Set(sessions.map((s) => mondayOf(s.sessionDate)))].sort(), [sessions]);
@@ -53,7 +59,7 @@ export function SessionsCalendar({
 
   const monday = weeks[index];
   const allDays = Array.from({ length: 7 }, (_, i) => toIso(new Date(toDate(monday).getTime() + i * DAY_MS)));
-  const byDay = new Map<string, AdminSession[]>();
+  const byDay = new Map<string, CalendarSession[]>();
   for (const s of sessions) {
     if (allDays.includes(s.sessionDate)) byDay.set(s.sessionDate, [...(byDay.get(s.sessionDate) ?? []), s]);
   }
@@ -120,8 +126,10 @@ export function SessionsCalendar({
                   daySessions.map((s) => (
                     <Card
                       key={s._id}
-                      onClick={() => router.push(`/admin/sessions/${s._id}`)}
-                      aria-label={`Edit ${s.programName}, ${formatTime(s.sessionTime)}`}
+                      {...(countFor && {
+                        onClick: () => router.push(`/admin/sessions/${s._id}`),
+                        'aria-label': `Edit ${s.programName}, ${formatTime(s.sessionTime)}`,
+                      })}
                       direction="column"
                       fillWidth
                       border="neutral-alpha-medium"
@@ -140,7 +148,7 @@ export function SessionsCalendar({
                         />
                       </Row>
                       <Text textVariant="body-strong-s">{s.programName}</Text>
-                      <CapacityCell count={countFor(s)} capacity={s.capacity} />
+                      {countFor && <CapacityCell count={countFor(s)} capacity={s.capacity} />}
                     </Card>
                   ))
                 )}

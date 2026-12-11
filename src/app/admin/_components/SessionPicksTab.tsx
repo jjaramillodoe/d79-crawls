@@ -9,6 +9,7 @@ import {
   Feedback,
   Input,
   Row,
+  SegmentedControl,
   Table,
   Tag,
   Text,
@@ -16,8 +17,10 @@ import {
   type TableColumn,
 } from '@once-ui-system/core';
 import { coordinationNote, deadlineLabel, slotLabel, slotShort } from '@/lib/sessionPickFormat';
+import { simulatePicks } from '@/lib/simulatePicks';
 import type { AdminPickState, AdminSlot, SlotType } from '@/types/sessionPick';
 import { TwoLineCell } from './cells';
+import { SessionsCalendar } from './SessionsCalendar';
 
 const ENDPOINT = '/api/admin/session-picks';
 const QUERY_KEY = ['admin-session-picks'];
@@ -82,6 +85,9 @@ export function SessionPicksTab() {
   const picks = useSessionPicks();
   const [deadline, setDeadline] = useState('');
   const [pending, setPending] = useState<Pending>(null);
+  const [view, setView] = useState<'table' | 'calendar'>('table');
+  // Pretend picks for the calendar only; they never leave this page.
+  const [testPicks, setTestPicks] = useState<AdminSlot[]>([]);
 
   useEffect(() => {
     setDeadline(toLocalInput(picks.data?.deadline ?? null));
@@ -99,6 +105,7 @@ export function SessionPicksTab() {
   }, [picks.data]);
 
   const onDone = (state: AdminPickState, message: string) => {
+    setTestPicks([]);
     queryClient.setQueryData(QUERY_KEY, state);
     // Applying moves the Session records, so the Sessions tab needs a refresh too.
     queryClient.invalidateQueries({ queryKey: ['admin-sessions'] });
@@ -157,6 +164,25 @@ export function SessionPicksTab() {
   const data = picks.data;
   const answered = rows.filter((r) => r.daytime?.source === 'principal').length;
   const complete = rows.length > 0 && rows.every((r) => r.daytime && r.evening);
+
+  const held = (data?.slots ?? []).filter((s) => s.programName);
+  // A refetch may bring real picks in: they win over a pretend pick for the same slot or program.
+  const pretend = testPicks.filter(
+    (t) => !held.some((s) => s._id === t._id || (s.programName === t.programName && s.type === t.type)),
+  );
+  const calendarSessions = [...held, ...pretend].map((s) => ({
+    _id: s._id,
+    programName: s.programName ?? '',
+    sessionDate: s.date,
+    sessionTime: s.time,
+    sessionType: s.type,
+    capacity: 0,
+  }));
+  const runTest = () => {
+    if (!data) return;
+    setTestPicks(simulatePicks(data.slots, data.programs));
+    setView('calendar');
+  };
 
   const slotCell = (type: SlotType) => (r: ProgramRow) => {
     const slot = r[type];
@@ -261,6 +287,7 @@ export function SessionPicksTab() {
             <Input
               id="pick-deadline"
               type="datetime-local"
+              placeholder=" " // keeps the label above the browser's own date hint
               label="Deadline (your time zone)"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
@@ -318,35 +345,79 @@ export function SessionPicksTab() {
         </Row>
       </Column>
 
-      <Table
-        aria-label="Session picks by program"
-        columns={columns}
-        rows={rows}
-        getRowId={(r) => r.programName}
-        loading={picks.isLoading}
-        actions={[
-          {
-            icon: 'mail',
-            tooltip: 'Copy invitation email',
-            onClick: (r) => copy(inviteEmail(r.programName, linkFor(r.token), data?.deadline ?? null), `the email for ${r.programName}`),
-          },
-          { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(linkFor(r.token), `${r.programName}'s link`) },
-          {
-            icon: 'lockOpen',
-            tooltip: 'Release picks',
-            tone: 'danger',
-            onClick: (r) => {
-              if (!(r.daytime || r.evening)) {
-                addToast({ tone: 'neutral', message: `${r.programName} hasn't picked yet.` });
-              } else if (data?.closed) {
-                addToast({ tone: 'neutral', message: 'Picks are closed. Set a later deadline to reopen, then release.' });
-              } else {
-                setPending({ kind: 'release', programName: r.programName });
-              }
+      <Row horizontal="between" vertical="center" gap="12" wrap>
+        <SegmentedControl
+          aria-label="Session picks view"
+          fillWidth={false}
+          value={view}
+          onValueChange={(value) => setView(value as 'table' | 'calendar')}
+          buttons={[
+            { value: 'table', label: 'Table', prefixIcon: 'list' },
+            { value: 'calendar', label: 'Calendar preview', prefixIcon: 'calendar' },
+          ]}
+        />
+        <Row gap="8" wrap>
+          {pretend.length > 0 && (
+            <Button variant="tertiary" size="s" onClick={() => setTestPicks([])}>
+              Clear test
+            </Button>
+          )}
+          <Button variant="secondary" size="s" prefixIcon="refresh" disabled={!data || complete} onClick={runTest}>
+            {pretend.length > 0 ? 'Test again' : 'Test random picks'}
+          </Button>
+        </Row>
+      </Row>
+
+      {view === 'calendar' && (
+        <Column gap="16">
+          {pretend.length > 0 ? (
+            <Feedback
+              tone="warning"
+              title="Test only: nothing is saved"
+              description={`${held.length > 0 ? `${pretend.length} of these ${calendarSessions.length}` : `All ${pretend.length}`} times are random, as if the principals had picked them. The public and the principals can't see them.`}
+            />
+          ) : (
+            <Text textVariant="body-default-s" onBackground="neutral-weak">
+              {held.length > 0
+                ? 'These are the times picked so far. Use Test random picks to fill in the rest without saving.'
+                : 'No program has picked yet. Use Test random picks to see how a full week could look, without saving.'}
+            </Text>
+          )}
+          {calendarSessions.length > 0 && <SessionsCalendar sessions={calendarSessions} />}
+        </Column>
+      )}
+
+      {view === 'table' && (
+        <Table
+          aria-label="Session picks by program"
+          columns={columns}
+          rows={rows}
+          getRowId={(r) => r.programName}
+          loading={picks.isLoading}
+          actions={[
+            {
+              icon: 'mail',
+              tooltip: 'Copy invitation email',
+              onClick: (r) => copy(inviteEmail(r.programName, linkFor(r.token), data?.deadline ?? null), `the email for ${r.programName}`),
             },
-          },
-        ]}
-      />
+            { icon: 'copy', tooltip: 'Copy form link', onClick: (r) => copy(linkFor(r.token), `${r.programName}'s link`) },
+            {
+              icon: 'lockOpen',
+              tooltip: 'Release picks',
+              tone: 'danger',
+              onClick: (r) => {
+                if (!(r.daytime || r.evening)) {
+                  addToast({ tone: 'neutral', message: `${r.programName} hasn't picked yet.` });
+                } else if (data?.closed) {
+                  addToast({ tone: 'neutral', message: 'Picks are closed. Set a later deadline to reopen, then release.' });
+                } else {
+                  setPending({ kind: 'release', programName: r.programName });
+                }
+              },
+            },
+          ]}
+        />
+      )}
 
       <Dialog
         open={confirm !== null}

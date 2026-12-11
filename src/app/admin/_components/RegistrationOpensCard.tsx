@@ -74,6 +74,7 @@ export function RegistrationOpensCard() {
             <Input
               id="registration-opens"
               type="datetime-local"
+              placeholder=" " // keeps the label above the browser's own date hint
               label="Date and time (New York)"
               value={value}
               onChange={(e) => setValue(e.target.value)}
