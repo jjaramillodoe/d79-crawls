@@ -9,6 +9,7 @@ import {
   Dialog,
   EmptyState,
   Feedback,
+  Grid,
   Heading,
   Icon,
   IconButton,
@@ -16,6 +17,7 @@ import {
   Row,
   SmartLink,
   StatTile,
+  StatTiles,
   Tag,
   Text,
 } from '@once-ui-system/core';
@@ -45,6 +47,20 @@ const PLATFORMS: Record<string, Platform> = {
 const DEFAULT_PLATFORM: Platform = { label: 'Meeting', icon: 'video', tone: 'neutral' };
 
 const platformFor = (meetingType: MeetingType) => PLATFORMS[meetingType] ?? DEFAULT_PLATFORM;
+
+/** Page title and subtitle, laid out like the admin dashboard's. */
+function PageHeading() {
+  return (
+    <Column gap="8">
+      <Heading as="h1" textVariant="display-strong-s">
+        Virtual Meeting Links
+      </Heading>
+      <Text onBackground="neutral-weak" textVariant="body-default-l">
+        Zoom and Teams links for every D79 Takeover Week info session.
+      </Text>
+    </Column>
+  );
+}
 
 export default function MeetingsPage() {
   const [selectedQRCode, setSelectedQRCode] = useState<string | null>(null);
@@ -103,49 +119,50 @@ export default function MeetingsPage() {
   // Before the release time: "coming soon" with a countdown
   if (!isAvailable) {
     return (
-      <PageFrame maxWidth="40rem">
+      <PageFrame maxWidth="xl">
         <BackLink />
-        <Column
-          background="surface"
-          border="brand-alpha-medium"
-          radius="xl"
-          shadow="l"
-          padding="48"
-          gap="24"
-          horizontal="center"
-          align="center"
-        >
-          <Icon name="lock" box tone="brand" shape="circle" size="xl" />
-          <Column gap="12" horizontal="center">
-            <Heading as="h1" textVariant="display-strong-s" onBackground="brand-strong" align="center">
-              Meeting Links Coming Soon
-            </Heading>
-            <Text textVariant="body-default-l" onBackground="brand-medium" align="center">
-              Meeting links will be available on {RELEASE_LABEL}
-            </Text>
-          </Column>
-
-          <Column fillWidth background="brand-alpha-weak" radius="l" padding="24" gap="8" horizontal="center">
-            <Row gap="12" vertical="center">
-              <Icon name="calendar" onBackground="brand-medium" />
-              <Text textVariant="heading-strong-s" onBackground="brand-strong">
-                Available in: {timeUntilRelease || 'Calculating...'}
+        {/* The countdown first on small screens; the explanation beside it on wide ones. */}
+        <Row fillWidth gap="48" vertical="center" s={{ direction: 'column-reverse', gap: '32' }}>
+          <Column flex={1} gap="24">
+            <PageHeading />
+            <Column gap="12">
+              <Text onBackground="neutral-medium">
+                All Zoom and Teams meeting links for D79 Takeover Week will be published here on {RELEASE_LABEL}.
               </Text>
-            </Row>
-            <Text textVariant="body-default-s" onBackground="neutral-weak">
-              Release Date: {RELEASE_LABEL}
-            </Text>
+              <Text textVariant="body-default-s" onBackground="neutral-weak">
+                Please check back then to join your sessions.
+              </Text>
+            </Column>
           </Column>
 
-          <Column gap="12" horizontal="center">
-            <Text onBackground="neutral-medium" align="center">
-              All Zoom and Teams meeting links for D79 Takeover Week will be published here once available.
-            </Text>
-            <Text textVariant="body-default-s" onBackground="neutral-weak" align="center">
-              Please check back on the release date to access all virtual meeting links.
-            </Text>
+          <Column
+            flex={1}
+            maxWidth="28rem"
+            background="surface"
+            border
+            radius="l"
+            shadow="m"
+            padding="40"
+            s={{ padding: '24', maxWidth: '100%' }}
+            gap="24"
+          >
+            <Icon name="lock" box tone="brand" shape="circle" size="l" />
+            <Column gap="8">
+              <Heading as="h2" textVariant="heading-strong-l">
+                Coming soon
+              </Heading>
+              <Text onBackground="neutral-weak">Links open on {RELEASE_LABEL}.</Text>
+            </Column>
+            <Column background="brand-alpha-weak" radius="m" padding="20" gap="4">
+              <Text textVariant="label-default-s" onBackground="brand-medium">
+                Available in
+              </Text>
+              <Text textVariant="heading-strong-l" onBackground="brand-strong">
+                {timeUntilRelease || 'Calculating...'}
+              </Text>
+            </Column>
           </Column>
-        </Column>
+        </Row>
       </PageFrame>
     );
   }
@@ -156,8 +173,9 @@ export default function MeetingsPage() {
 
   if (error) {
     return (
-      <PageFrame maxWidth="40rem">
+      <PageFrame maxWidth="xl">
         <BackLink />
+        <PageHeading />
         <Feedback
           tone="danger"
           title="Error loading meetings"
@@ -181,8 +199,10 @@ export default function MeetingsPage() {
 
   if (!meetings || meetings.length === 0) {
     return (
-      <PageFrame maxWidth="40rem">
-        <Column background="surface" border radius="xl" padding="40">
+      <PageFrame maxWidth="xl">
+        <BackLink />
+        <PageHeading />
+        <Column background="surface" border radius="l" shadow="m" padding="40">
           <EmptyState
             icon="video"
             title="No Meetings Available"
@@ -210,37 +230,27 @@ export default function MeetingsPage() {
   const teamsCount = meetings.filter((m) => m.meetingType === MeetingType.TEAMS).length;
 
   return (
-    <PageFrame>
+    <PageFrame maxWidth="xl">
       <BackLink />
+      <PageHeading />
+      <StatTiles columns={3}>
+        <StatTile icon="video" label="Meetings" value={meetings.length} hint={`Across ${sortedDates.length} ${sortedDates.length === 1 ? 'day' : 'days'}`} />
+        <StatTile icon="video" label="Zoom" value={zoomCount} />
+        <StatTile icon="chat" label="Microsoft Teams" value={teamsCount} />
+      </StatTiles>
 
-      {/* Header */}
-      <Column horizontal="center" gap="16">
-        <Tag tone="brand" size="l" prefixIcon="video" label="ALL MEETINGS" />
-        <Heading as="h1" textVariant="display-strong-l" onBackground="brand-strong" align="center">
-          Virtual Meeting Links
-        </Heading>
-        <Text textVariant="body-default-xl" onBackground="brand-medium" align="center">
-          Access all Zoom and Teams meetings for D79 Takeover Week
-        </Text>
-        <Row gap="16" wrap horizontal="center" marginTop="8">
-          <StatTile size="s" icon="video" label="Total Meetings" value={meetings.length} />
-          <StatTile size="s" icon="video" label="Zoom" value={zoomCount} />
-          <StatTile size="s" icon="chat" label="Teams" value={teamsCount} />
-        </Row>
-      </Column>
-
-      {/* Meetings by date: one panel per day, one row per meeting */}
-      <Column gap="24">
+      {/* Meetings by date: one panel per day (two across on wide screens), one row per meeting */}
+      <Grid columns="2" m={{ columns: '1' }} gap="24">
         {sortedDates.map((date) => {
           const dayMeetings = [...meetingsByDate[date]].sort((a, b) =>
             a.sessionTime.localeCompare(b.sessionTime)
           );
 
           return (
-            <Column key={date} as="section" background="surface" border radius="xl" shadow="m" overflow="hidden">
+            <Column key={date} as="section" background="surface" border radius="l" shadow="m" overflow="hidden">
               <Row paddingX="24" paddingY="20" gap="12" vertical="center" borderBottom wrap>
                 <Icon name="calendar" onBackground="brand-medium" />
-                <Heading as="h2" textVariant="heading-strong-l" onBackground="brand-strong">
+                <Heading as="h2" textVariant="heading-strong-l">
                   {formatDate(date)}
                 </Heading>
                 <Tag size="s" label={`${dayMeetings.length} ${dayMeetings.length === 1 ? 'meeting' : 'meetings'}`} />
@@ -258,7 +268,7 @@ export default function MeetingsPage() {
                     paddingY="16"
                     gap="16"
                     vertical="center"
-                    s={{ direction: 'column', vertical: 'start' }}
+                    s={{ direction: 'column', vertical: 'start', horizontal: 'start' }}
                   >
                     <Column flex={1} gap="8">
                       <Row gap="8" vertical="center" wrap>
@@ -306,7 +316,7 @@ export default function MeetingsPage() {
             </Column>
           );
         })}
-      </Column>
+      </Grid>
 
       <Dialog
         open={selectedQRCode !== null}
